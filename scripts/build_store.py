@@ -693,16 +693,16 @@ def build_web_store_html():
       max-width: 1120px; margin: 0 auto; padding: 12px 20px;
       display: flex; align-items: center; justify-content: space-between; gap: 16px;
     }
-    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 15px; }
-    .brand img { width: 26px; height: 26px; border-radius: 6px; }
+    .brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 15px; white-space: nowrap; flex-shrink: 0; }
+    .brand img { width: 26px; height: 26px; border-radius: 6px; flex-shrink: 0; }
     .brand .sep { color: var(--border); font-weight: 400; }
     .brand .sub { color: var(--text-muted); font-weight: 500; }
-    .nav-actions { display: flex; align-items: center; gap: 8px; }
+    .nav-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
 
     .btn {
       display: inline-flex; align-items: center; justify-content: center; gap: 6px;
       height: 32px; padding: 0 12px; border-radius: 6px;
-      font-size: 12.5px; font-weight: 600;
+      font-size: 12.5px; font-weight: 600; white-space: nowrap; flex-shrink: 0;
       border: 1px solid var(--border); background: var(--surface); color: var(--text);
       transition: background .12s, border-color .12s;
     }
@@ -711,6 +711,12 @@ def build_web_store_html():
     .btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
     .btn-ghost { background: transparent; border-color: transparent; color: var(--text-muted); }
     .btn-ghost:hover { background: var(--surface); color: var(--text); border-color: var(--border-subtle); }
+    .hide-mobile { display: inline-flex; }
+    @media (max-width: 640px) {
+      .topbar-inner { padding: 10px 14px; gap: 8px; }
+      .brand .sep, .brand .sub, .hide-mobile { display: none; }
+      .btn { height: 30px; padding: 0 10px; font-size: 12px; }
+    }
 
     /* Main container */
     .container { max-width: 1120px; margin: 0 auto; padding: 20px 20px 72px; }
@@ -875,7 +881,7 @@ def build_web_store_html():
         <span class="sub">Routine Store</span>
       </a>
       <div class="nav-actions">
-        <a class="btn" href="https://djjproject.github.io/a11ymcp/" target="_blank" rel="noopener">설치 가이드</a>
+        <a class="btn hide-mobile" href="https://djjproject.github.io/a11ymcp/" target="_blank" rel="noopener">설치 가이드</a>
         <a class="btn btn-primary" href="https://github.com/djjproject/a11ymcp/releases/latest" target="_blank" rel="noopener">APK 다운로드</a>
         <a class="btn" href="https://github.com/djjproject/a11ymcp-routines" target="_blank" rel="noopener">GitHub</a>
       </div>
