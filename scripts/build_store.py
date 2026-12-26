@@ -627,8 +627,13 @@ def build_site(site_dir):
         rid = it["id"]
         r_dir = os.path.join(site_dir, "r", rid)
         os.makedirs(r_dir, exist_ok=True)
-        og_ok = render_og_card(os.path.join(r_dir, "og.png"), it)
-        og_img_url = f"https://djjproject.github.io/a11ymcp-routines/r/{rid}/og.png"
+        og_png_path = os.path.join(r_dir, "og.png")
+        og_ok = render_og_card(og_png_path, it)
+        og_hash = ""
+        if og_ok and os.path.exists(og_png_path):
+            with open(og_png_path, "rb") as ogf:
+                og_hash = hashlib.sha256(ogf.read()).hexdigest()[:8]
+        og_img_url = f"https://djjproject.github.io/a11ymcp-routines/r/{rid}/og.png" + (f"?h={og_hash}" if og_hash else "")
         og_img_tags = (
             f'<meta property="og:image" content="{og_img_url}">\n'
             f'<meta property="og:image:width" content="1200">\n'
