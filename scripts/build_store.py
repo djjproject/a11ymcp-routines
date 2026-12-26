@@ -396,24 +396,51 @@ def render_og_card(out_png_path, item):
     draw.rounded_rectangle([pill_x1 - pw, 88, pill_x1, 138], radius=24, fill=(24, 54, 82), outline=(56, 189, 248), width=2)
     draw.text((pill_x1 - pw + 22, 100), cat_label, fill=(186, 230, 253), font=f_badge)
 
+    # Helper: pixel-width-aware line wrapping
+    def wrap_lines(text, font, max_w, max_lines):
+        lines = []
+        cur = ""
+        idx = 0
+        n = len(text)
+        while idx < n and len(lines) < max_lines:
+            ch = text[idx]
+            cand = cur + ch
+            bb = draw.textbbox((0, 0), cand, font=font)
+            if (bb[2] - bb[0]) <= max_w or not cur:
+                cur = cand
+                idx += 1
+            else:
+                lines.append(cur.rstrip())
+                cur = ""
+                while idx < n and text[idx] == " ":
+                    idx += 1
+        if cur and len(lines) < max_lines:
+            lines.append(cur.rstrip())
+        if idx < n and lines:
+            last = lines[-1]
+            while last and (draw.textbbox((0, 0), last + "…", font=font)[2] - draw.textbbox((0, 0), last + "…", font=font)[0]) > max_w:
+                last = last[:-1]
+            lines[-1] = last.rstrip() + "…"
+        return lines
+
     # Title (up to 2 lines)
     title = clean_txt(item.get("name") or item.get("id"))
-    if len(title) > 22:
-        t1, t2 = title[:22], title[22:44] + ("…" if len(title) > 44 else "")
-        draw.text((100, 188), t1, fill=(248, 250, 252), font=f_title)
-        draw.text((100, 256), t2, fill=(248, 250, 252), font=f_title)
-        desc_y = 342
+    title_lines = wrap_lines(title, f_title, W - 200, 2)
+    if len(title_lines) >= 2:
+        draw.text((100, 174), title_lines[0], fill=(248, 250, 252), font=f_title)
+        draw.text((100, 238), title_lines[1], fill=(248, 250, 252), font=f_title)
+        desc_y = 318
+        max_desc_lines = 3
     else:
-        draw.text((100, 204), title, fill=(248, 250, 252), font=f_title)
-        desc_y = 304
+        draw.text((100, 186), title_lines[0] if title_lines else title, fill=(248, 250, 252), font=f_title)
+        desc_y = 274
+        max_desc_lines = 4
 
-    # Description (up to 2 lines)
+    # Description (up to 4 lines for 1-line title, 3 lines for 2-line title)
     desc = clean_txt((item.get("description") or "A11yMCP 자동화 루틴").replace("\n", " "))
-    d1 = desc[:38]
-    d2 = (desc[38:74] + ("…" if len(desc) > 74 else "")) if len(desc) > 38 else ""
-    draw.text((100, desc_y), d1, fill=(148, 163, 184), font=f_desc)
-    if d2:
-        draw.text((100, desc_y + 42), d2, fill=(148, 163, 184), font=f_desc)
+    desc_lines = wrap_lines(desc, f_desc, W - 200, max_desc_lines)
+    for li, line in enumerate(desc_lines):
+        draw.text((100, desc_y + li * 44), line, fill=(148, 163, 184), font=f_desc)
 
     # Footer divider + author/version/rating
     draw.line([(100, H - 150), (W - 100, H - 150)], fill=(38, 52, 77), width=2)
