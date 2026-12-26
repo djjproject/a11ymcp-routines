@@ -180,7 +180,7 @@ def process_delete_issue(issue_number):
     gh_api("PATCH", f"/repos/{REPO}/issues/{issue_number}", {"state": "closed"})
 
 
-VALID_CATEGORIES = {"none", "utility", "app_auto", "notification", "schedule", "finance", "media", "general"}
+VALID_CATEGORIES = {"none", "finance", "shopping", "voucher", "utility", "notification", "system", "tutorial", "general"}
 
 
 def process_category_issue(issue_number):
