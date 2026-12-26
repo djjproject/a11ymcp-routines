@@ -40,23 +40,18 @@ jobs:
         with:
           python-version: '3.12'
 
-      - name: Cache Pillow venv & Korean fonts
+      - name: Cache Pillow venv
         id: cache-og
         uses: actions/cache@v4
         with:
-          path: |
-            /tmp/og-venv
-            ~/.local/share/fonts
-          key: og-deps-v1-${{ runner.os }}
+          path: /tmp/og-venv
+          key: og-pillow-v1-${{ runner.os }}
 
-      - name: Install Pillow & Korean fonts (cache miss only)
+      - name: Install Pillow (cache miss only)
         if: steps.cache-og.outputs.cache-hit != 'true'
         run: |
           python3 -m venv /tmp/og-venv
           /tmp/og-venv/bin/pip install --quiet --prefer-binary pillow
-          mkdir -p ~/.local/share/fonts
-          curl -fsSL -o ~/.local/share/fonts/NanumGothicBold.ttf https://raw.githubusercontent.com/google/fonts/main/ofl/nanumgothic/NanumGothic-Bold.ttf
-          curl -fsSL -o ~/.local/share/fonts/NanumGothic.ttf https://raw.githubusercontent.com/google/fonts/main/ofl/nanumgothic/NanumGothic-Regular.ttf
 
       - name: Process all pending store requests ([Submit] / [Delete] / [Category])
         env:
