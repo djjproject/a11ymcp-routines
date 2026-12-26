@@ -1,0 +1,47 @@
+{
+  "id": "auto_woori_shizuku_on_01",
+  "name": "🏦 우리은행 종료 → 시즈쿠 ON 복귀",
+  "description": "우리WON뱅킹(com.wooribank.smart.npib) 종료 감지 시 루틴이 껐던 Shizuku를 자동 ON 복귀. 재실행 보호 구간 중 exit는 무시.",
+  "author": "djjprojecttest",
+  "category": "tutorial",
+  "target_package": "",
+  "display_mode": "default",
+  "timeout_sec": 45,
+  "tags": [
+    "우리은행",
+    "시즈쿠",
+    "트리거",
+    "자동화"
+  ],
+  "store_version": 1,
+  "updated_at": "2026-12-26T14:00:17Z",
+  "code": "// 우리은행 종료 시 Shizuku ON 복귀 (auto_woori_shizuku_on_01)\n// 트리거: app_foreground (package_name: com.wooribank.smart.npib, event: exit)\n// 공유 KV 키: woori_shizuku_guard\n\nconst GUARD_KEY = \"woori_shizuku_guard\";\n\nconst now = nowMs();\nconst guard = getVar(GUARD_KEY, {}) || {};\n\n// 루틴이 강제종료→재실행하는 중(phase=restarting)에 발생한 exit 이벤트 무시\nif (guard.phase === \"restarting\" && guard.exit_guard_until_ms && now < guard.exit_guard_until_ms) {\n  log(\"강제종료→재실행 중 exit — 무시 (남은 \" + Math.round((guard.exit_guard_until_ms - now) / 1000) + \"초)\");\n  return { skipped: true, reason: \"restarting_exit_guard\" };\n}\n\n// 트리거(재실행) 이후 최소 30초 미만이면 시즈쿠 ON 복귀 보류\nif (guard.min_on_after_ms && now < guard.min_on_after_ms) {\n  const remainSec = Math.ceil((guard.min_on_after_ms - now) / 1000);\n  log(\"최소 30초 대기 미충족 — ON 복귀 보류 (남은 \" + remainSec + \"초)\");\n  return { skipped: true, reason: \"min_30s_guard\", remain_sec: remainSec };\n}\n\n// 이 루틴이 끈 적이 없으면 무시\nif (!guard.turned_off_by_routine) {\n  log(\"루틴이 끈 Shizuku가 아님 — ON 복귀 생략\");\n  return { skipped: true, reason: \"not_turned_off_by_routine\" };\n}\n\n// 현재 상태 확인\nconst st = call(\"a11y_shizuku_control\", { action: \"status\" });\nif (st && st.shizuku_available) {\n  log(\"Shizuku 이미 ON 상태 — 상태 초기화\");\n  setVar(GUARD_KEY, {\n    active: false,\n    ended_ms: now,\n    enter_guard_until_ms: 0,\n    exit_guard_until_ms: 0,\n    min_on_after_ms: 0,\n    turned_off_by_routine: false\n  });\n  return { skipped: true, reason: \"already_on\" };\n}\n\n// Shizuku ON 시도 (최대 2회)\nlet startRes = call(\"a11y_shizuku_control\", { action: \"start\", wait_ms: 6000 });\nlog(\"Shizuku ON 1차:\", JSON.stringify({\n  ok: startRes && startRes.ok,\n  available: startRes && startRes.shizuku_available,\n  permission: startRes && startRes.shizuku_permission\n}));\n\nif (!startRes || !startRes.shizuku_available) {\n  sleep(1500);\n  startRes = call(\"a11y_shizuku_control\", { action: \"start\", wait_ms: 6000 });\n  log(\"Shizuku ON 2차:\", JSON.stringify({\n    ok: startRes && startRes.ok,\n    available: startRes && startRes.shizuku_available,\n    permission: startRes && startRes.shizuku_permission\n  }));\n}\n\nconst okOn = !!(startRes && startRes.shizuku_available);\nif (okOn) {\n  setVar(GUARD_KEY, {\n    active: false,\n    ended_ms: nowMs(),\n    enter_guard_until_ms: 0,\n    exit_guard_until_ms: 0,\n    min_on_after_ms: 0,\n    turned_off_by_routine: false\n  });\n  try {\n    call(\"a11y_toast\", { message: \"우리은행 종료 감지 · 시즈쿠 ON 복귀 완료\" });\n  } catch (e) {}\n  try {\n    call(\"a11y_notify\", {\n      title: \"🏦 우리은행 · 시즈쿠 ON 복귀\",\n      text: \"우리은행 종료를 감지해 시즈쿠를 다시 켰어요.\"\n    });\n  } catch (e) {}\n} else {\n  // 실패 시 다음 exit에서 재시도 가능하도록 플래그 유지 + 알림\n  log(\"Shizuku ON 복귀 실패\");\n  try {\n    call(\"a11y_notify\", {\n      title: \"⚠️ 시즈쿠 ON 복귀 실패\",\n      text: \"우리은행 종료 후 시즈쿠를 자동으로 다시 켜지 못했어요.\"\n    });\n  } catch (e) {}\n}\n\nreturn {\n  ok: okOn,\n  action: \"shizuku_on_restore\",\n  shizuku_after: startRes && startRes.shizuku_available\n};",
+  "notification_triggers": [
+    {
+      "id": "trig_woori_exit_01",
+      "name": "🏦 우리은행 종료 감지",
+      "description": "우리WON뱅킹(com.wooribank.smart.npib) 종료 시 시즈쿠 ON 복귀 루틴 실행 (재실행 후 최소 30초 경과 시)",
+      "trigger_type": "app_foreground",
+      "automation_id": "auto_woori_shizuku_on_01",
+      "package_name": "com.wooribank.smart.npib",
+      "title": "",
+      "text": "",
+      "config": {
+        "package_name": "com.wooribank.smart.npib",
+        "event": "exit"
+      },
+      "one_shot": false,
+      "enabled": true,
+      "cooldown_sec": 5,
+      "once_per_day": false,
+      "active_days": "",
+      "time_start": "",
+      "time_end": "",
+      "require_charging": false,
+      "require_wifi_ssid": "",
+      "triggers": [],
+      "condition_mode": "and",
+      "conditions": []
+    }
+  ]
+}
