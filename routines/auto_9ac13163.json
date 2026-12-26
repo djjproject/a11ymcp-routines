@@ -1,0 +1,14 @@
+{
+  "id": "auto_9ac13163",
+  "name": "🔓 PIN 잠금 해제",
+  "description": "화면 켜기 + PIN 잠금 해제. 최초 수동 실행 시 PIN 입력 다이얼로그로 기기에 저장",
+  "author": "djjprojecttest",
+  "category": "system",
+  "target_package": "",
+  "display_mode": "main",
+  "timeout_sec": 15,
+  "tags": [],
+  "store_version": 1,
+  "updated_at": "2026-12-26T13:43:09Z",
+  "code": "// 화면 켜기 + PIN 잠금 해제 단독 루틴 (A11yMCP goja)\n// 최초 1회 수동 실행하면 PIN 입력 다이얼로그가 떠서 기기에만 저장됩니다 (getVar/setVar).\n// env.args.pin으로 직접 전달하거나 env.args.reset_pin=true로 재입력할 수 있습니다.\nconst PIN_VAR = \"unlock_pin\";\n\nfunction promptAndSavePin() {\n  const inp = call(\"a11y_dialog_input\", {\n    title: \"잠금 해제 PIN\",\n    message: \"PIN을 입력하세요. 기기에만 저장되고 이후 잠금 해제에 자동 사용됩니다.\",\n    hint: \"PIN 입력\",\n    timeout_ms: 60000,\n    bring_to_front: false\n  });\n  if (!inp || inp.isError || !inp.submitted) return null;\n  const pin = String(inp.text || \"\").trim();\n  if (!pin) return null;\n  setVar(PIN_VAR, pin);\n  log(\"PIN 저장 완료 (길이 \" + pin.length + \")\");\n  return pin;\n}\n\nfunction main() {\n  const args = (env && env.args) ? env.args : {};\n  let pin = args.pin ? String(args.pin) : String(getVar(PIN_VAR, \"\") || \"\");\n  if (!pin || args.reset_pin) {\n    pin = promptAndSavePin();\n    if (!pin) return { ok: false, state: \"pin_not_saved\" };\n    if (args.reset_pin) return { ok: true, state: \"pin_saved\" };\n  }\n\n  const st = call(\"a11y_device_status\", {});\n  const sc = (st && st.screen) ? st.screen : {};\n\n  if (sc.interactive === true && sc.locked === false) {\n    log(\"unlock:\", \"state=already_unlocked\");\n    return { ok: true, state: \"already_unlocked\" };\n  }\n  if (sc.locked === false) {\n    call(\"a11y_wake_screen\", { dismiss_keyguard: true });\n    sleep(150);\n    log(\"unlock:\", \"state=woke_no_lock\");\n    return { ok: true, state: \"woke_no_lock\" };\n  }\n\n  call(\"a11y_wake_screen\", {});\n  sleep(60);\n  call(\"shizuku_exec\", { cmd: \"input swipe 720 2400 720 800 150; sleep 0.35; input text \" + pin });\n  sleep(450);\n\n  const st2 = call(\"a11y_device_status\", {});\n  const unlocked = !!(st2 && st2.screen && st2.screen.locked === false);\n  log(\"unlock:\", \"ok=\" + unlocked, \"method=input_text\");\n  return { ok: unlocked, state: unlocked ? \"unlocked_pin\" : \"still_locked\" };\n}\n\nmain();"
+}
