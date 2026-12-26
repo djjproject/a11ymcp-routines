@@ -646,7 +646,7 @@ window.addEventListener('DOMContentLoaded',function(){{
   <a class="btn primary" href="{deep_link}">A11yMCP 앱에서 열기</a>
   <a class="btn secondary" href="{intent_link}">앱이 안 열리면 여기 클릭 (Android)</a>
   <a class="btn secondary" href="https://github.com/djjproject/a11ymcp/releases/latest">A11yMCP 최신 APK 다운로드</a>
-  <a class="btn secondary" href="../../">전체 루틴 스토어 웹에서 보기</a>
+  <a class="btn secondary" href="../../?r={rid}">웹 루틴 스토어에서 상세 · 코드 보기</a>
 </div>
 </body></html>
 """
@@ -1296,6 +1296,11 @@ document.addEventListener('keydown', e=>{ if(e.key==='Escape'){ closeModal(); cl
     document.getElementById('subtitle').textContent = `등록된 커뮤니티 루틴 ${allItems.length}개 · 구문 강조 코드 뷰어 확인 후 앱으로 바로 설치`;
     renderTabs();
     renderGrid();
+    const targetRid = new URLSearchParams(location.search).get('r')
+      || (location.hash.startsWith('#r=') ? decodeURIComponent(location.hash.slice(3)) : '');
+    if(targetRid && allItems.some(x=>x.id===targetRid)){
+      openDetail(targetRid);
+    }
   }catch(e){
     document.getElementById('grid').innerHTML = `<div class="empty">스토어 로드 실패: ${esc(e)}</div>`;
   }
