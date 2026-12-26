@@ -1,0 +1,19 @@
+{
+  "id": "auto_woori_shizuku_off_01",
+  "name": "🏦 우리은행 진입 → 시즈쿠 OFF 재실행",
+  "description": "우리WON뱅킹(com.wooribank.smart.npib) 실행 감지 시 강제종료 → Shizuku OFF → 재실행. 공유 KV(woori_shizuku_guard)로 무한 루프 방지.",
+  "author": "djjprojecttest",
+  "category": "tutorial",
+  "target_package": "",
+  "display_mode": "default",
+  "timeout_sec": 45,
+  "tags": [
+    "우리은행",
+    "시즈쿠",
+    "트리거",
+    "자동화"
+  ],
+  "store_version": 1,
+  "updated_at": "2026-12-26T13:48:54Z",
+  "code": "// 우리은행 진입 시 Shizuku OFF 후 재실행 (auto_woori_shizuku_off_01)\n// 트리거: app_foreground (package_name: com.wooribank.smart.npib, event: enter)\n// 공유 KV 키: woori_shizuku_guard\n\nconst WOORI_PKG = \"com.wooribank.smart.npib\";\nconst GUARD_KEY = \"woori_shizuku_guard\";\nconst MIN_ON_AFTER_MS = 30000;\nconst ENTER_GUARD_MS = 35000;\nconst EXIT_GUARD_MS = 35000;\n\nfunction isOk(r) {\n  return r && r.ok !== false && !r.isError;\n}\n\nconst now = nowMs();\nconst guard = getVar(GUARD_KEY, {}) || {};\n\n// 방금 루틴이 시즈쿠 OFF 후 재실행한 직후라면 무한 루프 방지\nif (guard.enter_guard_until_ms && now < guard.enter_guard_until_ms) {\n  log(\"재실행 enter 보호 구간 — 건너뜀 (남은 \" + Math.round((guard.enter_guard_until_ms - now) / 1000) + \"초)\");\n  return { skipped: true, reason: \"enter_guard\" };\n}\n\n// 현재 Shizuku 상태 확인\nconst st = call(\"a11y_shizuku_control\", { action: \"status\" });\nlog(\"Shizuku 상태:\", JSON.stringify({\n  available: st && st.shizuku_available,\n  permission: st && st.shizuku_permission,\n  lite_fallback: st && st.lite_fallback\n}));\n\n// 이미 Shizuku가 꺼져 있으면 건드리지 않고 종료 시 복귀 대상만 표시\nif (!st || !st.shizuku_available) {\n  log(\"Shizuku 이미 OFF 상태 — 재실행 생략\");\n  setVar(GUARD_KEY, {\n    active: false,\n    started_ms: now,\n    enter_guard_until_ms: 0,\n    exit_guard_until_ms: 0,\n    turned_off_by_routine: false\n  });\n  return { skipped: true, reason: \"shizuku_already_off\" };\n}\n\n// 보호 구간 선기록 (강제종료→재실행 진행 중 + 최소 30초간 ON 복귀 차단)\nsetVar(GUARD_KEY, {\n  active: true,\n  phase: \"restarting\",\n  started_ms: now,\n  enter_guard_until_ms: now + ENTER_GUARD_MS,\n  exit_guard_until_ms: now + EXIT_GUARD_MS,\n  min_on_after_ms: now + MIN_ON_AFTER_MS,\n  turned_off_by_routine: true\n});\n\n// 1) Shizuku가 켜져 있는 동안 우리은행 강제 종료\ntry {\n  const fs = call(\"a11y_force_stop_app\", { package_name: WOORI_PKG });\n  log(\"우리은행 강제 종료:\", isOk(fs) ? \"완료\" : JSON.stringify(fs));\n} catch (e) {\n  log(\"강제 종료 예외:\", String(e));\n}\nsleep(400);\n\n// 2) Shizuku OFF\nconst stopRes = call(\"a11y_shizuku_control\", { action: \"stop\", wait_ms: 4000 });\nlog(\"Shizuku OFF 결과:\", JSON.stringify({\n  ok: stopRes && stopRes.ok,\n  available: stopRes && stopRes.shizuku_available\n}));\nsleep(600);\n\n// 3) 우리은행 재실행 (Shizuku OFF 상태라 메인 화면에서 정상 실행)\nconst launchRes = call(\"a11y_launch_app\", {\n  package_name: WOORI_PKG,\n  wait_package: WOORI_PKG,\n  timeout_ms: 5000,\n  include_diff: false\n});\nlog(\"우리은행 재실행 결과:\", JSON.stringify({\n  ok: isOk(launchRes),\n  launched: launchRes && launchRes.launched,\n  fg: launchRes && launchRes.foreground_package\n}));\n\n// 재실행 완료 시점 기준: 시즈쿠 ON 복귀는 최소 30초 이후에만 허용\nconst doneNow = nowMs();\nsetVar(GUARD_KEY, {\n  active: true,\n  phase: \"running\",\n  started_ms: now,\n  relaunched_ms: doneNow,\n  enter_guard_until_ms: doneNow + ENTER_GUARD_MS,\n  exit_guard_until_ms: 0,\n  min_on_after_ms: doneNow + MIN_ON_AFTER_MS,\n  turned_off_by_routine: true\n});\n\ntry {\n  call(\"a11y_toast\", { message: \"시즈쿠 OFF 후 우리은행을 다시 실행했어요\" });\n} catch (e) {}\ntry {\n  call(\"a11y_notify\", {\n    title: \"🏦 우리은행 · 시즈쿠 OFF\",\n    text: \"우리은행 강제종료 후 시즈쿠를 끄고 다시 실행했어요.\"\n  });\n} catch (e) {}\n\nreturn {\n  ok: true,\n  action: \"shizuku_off_and_relaunch\",\n  shizuku_after: stopRes && stopRes.shizuku_available\n};"
+}
