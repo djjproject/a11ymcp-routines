@@ -1,0 +1,23 @@
+name: 루틴 스토어 등록 신청
+description: A11yMCP 루틴 스토어에 새 루틴을 공유합니다.
+title: "[Submit] "
+labels: ["routine-submission"]
+body:
+  - type: textarea
+    id: routine_json
+    attributes:
+      label: 루틴 JSON
+      description: A11yMCP 앱의 '스토어에 공유' 기능으로 생성된 JSON을 ```json ... ``` 코드 블록 안에 붙여넣어 주세요. (개인정보·비밀번호·토큰은 절대 포함하지 마세요!)
+      placeholder: |
+        ```json
+        {
+          "id": "my_routine_id",
+          "name": "⚡ 내 루틴",
+          "description": "설명",
+          "tags": ["태그"],
+          "display_mode": "default",
+          "code": "..."
+        }
+        ```
+    validations:
+      required: true

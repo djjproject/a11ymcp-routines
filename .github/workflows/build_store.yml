@@ -1,0 +1,76 @@
+name: Build & Deploy Routine Store
+
+on:
+  push:
+    branches: [main, master]
+    paths:
+      - 'routines/**'
+      - 'scripts/build_store.py'
+      - '.github/workflows/build_store.yml'
+  issues:
+    types: [labeled, edited]
+  issue_comment:
+    types: [created, edited, deleted]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: routine-store-pages
+  cancel-in-progress: false
+
+jobs:
+  build_and_deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Process approved routine submission (if triggered by label)
+        if: github.event_name == 'issues' && github.event.action == 'labeled' && github.event.label.name == 'approved'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+        run: |
+          python3 scripts/build_store.py --approve-issue "$ISSUE_NUMBER"
+          if ! git diff --quiet routines/; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add routines/
+            git commit -m "chore(store): publish approved routine from issue #${ISSUE_NUMBER}"
+            git push
+          fi
+
+      - name: Build static store catalog, ratings & comment caches
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: |
+          python3 scripts/build_store.py --build-site site
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

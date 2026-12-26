@@ -1,0 +1,14 @@
+{
+  "id": "sample_battery_brief",
+  "name": "🔋 배터리·네트워크 상태 브리핑",
+  "description": "현재 기기의 배터리 잔량·충전 상태·네트워크 연결 상태를 조회해 토스트와 로그로 알려주는 기본 샘플 루틴입니다.",
+  "author": "djjproject",
+  "category": "utility",
+  "target_package": "",
+  "display_mode": "default",
+  "timeout_sec": 15,
+  "tags": ["배터리", "상태", "샘플"],
+  "store_version": 1,
+  "updated_at": "2026-12-26T12:00:00Z",
+  "code": "var st = call('a11y_device_status', {});\nvar bat = st.battery || {};\nvar net = st.network || {};\nvar msg = '배터리 ' + (bat.level || 0) + '% (' + (bat.charging ? '충전 중' : '배터리 사용') + ') · ' + (net.type || 'unknown');\nlog(msg);\ncall('a11y_toast', { message: msg });\nmsg;\n"
+}
