@@ -724,6 +724,10 @@ def build_web_store_html():
       line-height: 1.55;
       -webkit-font-smoothing: antialiased;
     }
+    html.modal-open, body.modal-open {
+      overflow: hidden;
+      overscroll-behavior: none;
+    }
     a { color: inherit; text-decoration: none; }
     button { font-family: inherit; cursor: pointer; }
 
@@ -854,34 +858,59 @@ def build_web_store_html():
       position: fixed; inset: 0; z-index: 100;
       background: rgba(1, 4, 9, 0.78); backdrop-filter: blur(4px);
       display: none; align-items: center; justify-content: center; padding: 16px;
+      overflow: hidden; overscroll-behavior: contain;
     }
     .modal-bg.open { display: flex; }
+    .modal-bg.has-fullscreen { padding: 8px; }
     .modal {
-      width: 100%; max-width: 880px; max-height: 92vh; overflow-y: auto;
+      width: 100%; max-width: 880px;
+      max-height: 92vh; max-height: 92dvh;
+      overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
       background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
       padding: 20px; display: flex; flex-direction: column; gap: 14px;
     }
-    .modal.fullscreen { max-width: 98vw; height: 94vh; max-height: 94vh; }
+    .modal > * { flex-shrink: 0; }
+    .modal.fullscreen {
+      max-width: 98vw; height: 94vh; height: 94dvh; max-height: 94vh; max-height: 94dvh;
+      overflow: hidden;
+    }
+    .modal.fullscreen > *:not(.modal-head):not(.code-viewer) { display: none !important; }
+    .modal.fullscreen .code-viewer { flex: 1 1 auto; min-height: 0; }
     .modal-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
-    .modal-head h2 { margin: 0; font-size: 18px; font-weight: 700; }
+    .modal-head > div:first-child { min-width: 0; flex: 1; }
+    .modal-head h2 { margin: 0; font-size: 18px; font-weight: 700; word-break: break-word; }
 
     /* Real IDE-style Code Viewer */
     .code-viewer {
       border: 1px solid var(--border); border-radius: 8px; overflow: hidden;
       background: var(--code-bg); display: flex; flex-direction: column;
+      flex-shrink: 0;
     }
     .code-viewer-bar {
       display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      flex-wrap: wrap; flex-shrink: 0;
       padding: 8px 12px; background: var(--surface); border-bottom: 1px solid var(--border);
       font-size: 12px; color: var(--text-muted);
     }
-    .code-viewer-file { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--text); font-weight: 600; }
-    .code-viewer-tools { display: flex; align-items: center; gap: 6px; }
+    .code-viewer-file { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--text); font-weight: 600; word-break: break-all; }
+    .code-viewer-tools { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
     .code-scroll {
-      overflow: auto; max-height: 420px; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      overflow: auto; max-height: 420px; -webkit-overflow-scrolling: touch;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
       font-size: 12.5px; line-height: 1.55;
     }
-    .modal.fullscreen .code-scroll { max-height: none; flex: 1; }
+    .modal.fullscreen .code-scroll { max-height: none; flex: 1 1 auto; min-height: 0; }
+    @media (max-width: 640px) {
+      .modal-bg { padding: 8px; }
+      .modal-bg.has-fullscreen { padding: 0; }
+      .modal { padding: 14px; gap: 12px; max-height: 94vh; max-height: 94dvh; }
+      .modal.fullscreen {
+        max-width: 100vw; height: 100vh; height: 100dvh; max-height: 100vh; max-height: 100dvh;
+        border-radius: 0; border: none;
+      }
+      .modal-head h2 { font-size: 16px; }
+      .code-scroll { max-height: 55vh; max-height: 55dvh; font-size: 12px; }
+    }
     .code-table { width: 100%; border-collapse: collapse; table-layout: auto; }
     .code-table td { padding: 0; vertical-align: top; }
     .code-ln {
@@ -1138,7 +1167,11 @@ async function openDetail(id){
   const it = allItems.find(x=>x.id===id);
   if(!it){toast('루틴을 찾을 수 없습니다.');return;}
   currentCode = '';
-  document.getElementById('modalBox').classList.remove('fullscreen');
+  const modalBox = document.getElementById('modalBox');
+  modalBox.classList.remove('fullscreen');
+  document.getElementById('modalBg').classList.remove('has-fullscreen');
+  document.getElementById('cvFullBtn').textContent = '전체화면';
+  modalBox.scrollTop = 0;
   document.getElementById('mTitle').textContent = it.name;
   const rating = it.rating_count>0 ? `★ ${Number(it.avg_rating).toFixed(1)} (${it.rating_count})` : '별점 없음';
   document.getElementById('mMeta').textContent = `@${it.author} · v${it.store_version||1} · ${CAT_MAP[normCat(it.category)]} · ${rating}`;
@@ -1201,6 +1234,7 @@ async function openDetail(id){
   mLinkedSection.style.display = 'none';
   mLinkedList.innerHTML = '';
   document.getElementById('modalBg').classList.add('open');
+  syncBodyScrollLock();
 
   try{
     const rRes = await fetch((it.routine_path||`routines/${it.id}.json`)+`?t=${Date.now()}`);
@@ -1252,18 +1286,40 @@ async function openDetail(id){
   }
 }
 
+function syncBodyScrollLock(){
+  const anyOpen = document.getElementById('modalBg').classList.contains('open')
+    || document.getElementById('needAppBg').classList.contains('open');
+  document.documentElement.classList.toggle('modal-open', anyOpen);
+  document.body.classList.toggle('modal-open', anyOpen);
+}
+['modalBg','needAppBg'].forEach(id=>{
+  const el = document.getElementById(id);
+  el.addEventListener('touchmove', e=>{ if(e.target===el) e.preventDefault(); }, {passive:false});
+});
 document.getElementById('cvWrapBtn').onclick = ()=>{
   document.getElementById('cvScroll').classList.toggle('wrap');
 };
 document.getElementById('cvFullBtn').onclick = ()=>{
-  document.getElementById('modalBox').classList.toggle('fullscreen');
+  const box = document.getElementById('modalBox');
+  const isFs = box.classList.toggle('fullscreen');
+  document.getElementById('modalBg').classList.toggle('has-fullscreen', isFs);
+  document.getElementById('cvFullBtn').textContent = isFs ? '축소' : '전체화면';
 };
-function closeModal(){document.getElementById('modalBg').classList.remove('open');}
-function closeNeedApp(){document.getElementById('needAppBg').classList.remove('open');}
+function closeModal(){
+  document.getElementById('modalBg').classList.remove('open','has-fullscreen');
+  document.getElementById('modalBox').classList.remove('fullscreen');
+  document.getElementById('cvFullBtn').textContent = '전체화면';
+  syncBodyScrollLock();
+}
+function closeNeedApp(){
+  document.getElementById('needAppBg').classList.remove('open');
+  syncBodyScrollLock();
+}
 function showNeedApp(name){
   document.getElementById('needAppMsg').textContent =
     `'${name||'이 루틴'}'을(를) 설치하려면 안드로이드 기기에 A11yMCP 앱이 설치되어 있어야 합니다.`;
   document.getElementById('needAppBg').classList.add('open');
+  syncBodyScrollLock();
 }
 function installInApp(id){
   const it = allItems.find(x=>x.id===id);
