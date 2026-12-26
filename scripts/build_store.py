@@ -550,6 +550,45 @@ def build_site(site_dir):
                 "forked_from_author": (r.get("forked_from_author") or "").strip(),
             })
 
+    # Compute fork children list & root ancestor lineage automatically from forked_from
+    by_id = {it["id"]: it for it in items}
+    children_map = {}
+    for it in items:
+        pf = it.get("forked_from") or ""
+        if pf and pf in by_id and pf != it["id"]:
+            children_map.setdefault(pf, []).append({
+                "id": it["id"],
+                "name": it["name"],
+                "author": it["author"],
+                "store_version": it["store_version"],
+                "avg_rating": it["avg_rating"],
+                "rating_count": it["rating_count"],
+            })
+    for pf, clist in children_map.items():
+        clist.sort(key=lambda x: (-x["avg_rating"], -x["rating_count"], x["name"]))
+    for it in items:
+        child_forks = children_map.get(it["id"], [])
+        it["fork_count"] = len(child_forks)
+        it["forks"] = child_forks
+        # Walk up fork chain to find root ancestor (depth >= 2)
+        root_id = ""
+        root_author = ""
+        cur_id = it.get("forked_from") or ""
+        seen = {it["id"]}
+        depth = 0
+        while cur_id and cur_id not in seen and depth < 12:
+            seen.add(cur_id)
+            depth += 1
+            parent = by_id.get(cur_id)
+            if not parent:
+                break
+            if depth >= 2:
+                root_id = parent["id"]
+                root_author = parent["author"]
+            cur_id = parent.get("forked_from") or ""
+        it["fork_root_id"] = root_id
+        it["fork_root_author"] = root_author
+
     items.sort(key=lambda x: (-x["avg_rating"], -x["rating_count"], x["name"]))
     for it in items:
         rid = it["id"]
@@ -924,7 +963,10 @@ def build_web_store_html():
         <div>
           <h2 id="mTitle"></h2>
           <div id="mMeta" class="meta" style="margin-top:4px"></div>
-          <button id="mFork" type="button" class="fork-link" style="display:none;margin-top:4px"></button>
+          <div id="mForkWrap" style="display:none;margin-top:4px;gap:8px;flex-wrap:wrap;align-items:center">
+            <button id="mFork" type="button" class="fork-link"></button>
+            <button id="mForkRoot" type="button" class="fork-link" style="display:none;color:var(--text-muted)"></button>
+          </div>
         </div>
         <div style="display:flex;gap:6px;flex-shrink:0">
           <button id="mShareBtn" type="button" class="btn">링크 복사</button>
@@ -956,6 +998,11 @@ def build_web_store_html():
         <div id="cvScroll" class="code-scroll">
           <div style="padding:16px;color:var(--text-muted)">불러오는 중…</div>
         </div>
+      </div>
+
+      <div id="mForksSection" style="display:none;border-top:1px solid var(--border-subtle);padding-top:12px">
+        <div id="mForksTitle" style="font-weight:600;font-size:13.5px;margin-bottom:8px">이 루틴에서 포크된 버전</div>
+        <div id="mForksList" style="display:flex;flex-direction:column;gap:6px"></div>
       </div>
 
       <div style="border-top:1px solid var(--border-subtle);padding-top:12px">
@@ -1052,14 +1099,18 @@ function renderGrid(){
     if(it.linked_trigger_count>0) badges.push(`<span class="pill">⚡ ${it.linked_trigger_count}</span>`);
     (it.risk_flags||[]).forEach(r=>badges.push(`<span class="pill pill-warn">⚠ ${esc(r)}</span>`));
     (it.tags||[]).slice(0,5).forEach(t=>badges.push(`<span class="pill">#${esc(t)}</span>`));
+    const forkParentLabel = esc(it.forked_from_author||it.forked_from);
+    const forkRootSuffix = (it.fork_root_id && it.fork_root_id !== it.forked_from)
+      ? ` (원본 @${esc(it.fork_root_author||it.fork_root_id)})` : '';
     const forkHtml = it.forked_from
-      ? `<button type="button" class="fork-link" onclick="openDetail('${esc(it.forked_from)}')">🍴 @${esc(it.forked_from_author||it.forked_from)} 에서 포크됨</button>` : '';
+      ? `<button type="button" class="fork-link" onclick="openDetail('${esc(it.forked_from)}')">🍴 @${forkParentLabel} 에서 포크됨${forkRootSuffix}</button>` : '';
+    const forkMeta = (it.fork_count > 0) ? `<span>·</span><span>🍴 ${it.fork_count}</span>` : '';
     return `<article class="card">
       <div class="card-head">
         <h3 class="card-title">${esc(it.name)}</h3>
         <span class="cat-tag">${esc(CAT_MAP[normCat(it.category)])}</span>
       </div>
-      <div class="meta"><span>@${esc(it.author)}</span><span>·</span><span>v${it.store_version||1}</span><span>·</span><span>${rating}</span><span>·</span><span>💬 ${it.comment_count||0}</span></div>
+      <div class="meta"><span>@${esc(it.author)}</span><span>·</span><span>v${it.store_version||1}</span><span>·</span><span>${rating}</span><span>·</span><span>💬 ${it.comment_count||0}</span>${forkMeta}</div>
       ${forkHtml}
       <p class="desc">${esc(it.description||'설명 없음')}</p>
       <div class="badges">${badges.join('')}</div>
@@ -1079,12 +1130,38 @@ async function openDetail(id){
   document.getElementById('mTitle').textContent = it.name;
   const rating = it.rating_count>0 ? `★ ${Number(it.avg_rating).toFixed(1)} (${it.rating_count})` : '별점 없음';
   document.getElementById('mMeta').textContent = `@${it.author} · v${it.store_version||1} · ${CAT_MAP[normCat(it.category)]} · ${rating}`;
+  const mForkWrap = document.getElementById('mForkWrap');
   const mFork = document.getElementById('mFork');
+  const mForkRoot = document.getElementById('mForkRoot');
   if(it.forked_from){
-    mFork.style.display='inline-block';
-    mFork.textContent = `🍴 @${it.forked_from_author||it.forked_from} 에서 포크됨 (원본 보기)`;
+    mForkWrap.style.display='flex';
+    mFork.textContent = `🍴 @${it.forked_from_author||it.forked_from} 에서 포크됨 (보기)`;
     mFork.onclick = ()=>openDetail(it.forked_from);
-  } else { mFork.style.display='none'; }
+    if(it.fork_root_id && it.fork_root_id !== it.forked_from){
+      mForkRoot.style.display='inline-block';
+      mForkRoot.textContent = `← 원본 @${it.fork_root_author||it.fork_root_id} 보기`;
+      mForkRoot.onclick = ()=>openDetail(it.fork_root_id);
+    } else {
+      mForkRoot.style.display='none';
+    }
+  } else { mForkWrap.style.display='none'; }
+
+  const mForksSection = document.getElementById('mForksSection');
+  const mForksList = document.getElementById('mForksList');
+  if(it.forks && it.forks.length > 0){
+    mForksSection.style.display='block';
+    document.getElementById('mForksTitle').textContent = `🍴 이 루틴에서 포크된 버전 (${it.forks.length})`;
+    mForksList.innerHTML = it.forks.map(fk=>{
+      const fr = fk.rating_count>0 ? `★ ${Number(fk.avg_rating).toFixed(1)} (${fk.rating_count})` : '별점 없음';
+      return `<button type="button" class="btn" style="justify-content:space-between;width:100%;height:auto;padding:8px 12px;text-align:left" onclick="openDetail('${esc(fk.id)}')">
+        <span style="font-weight:600;color:var(--text)">${esc(fk.name)}</span>
+        <span style="font-size:12px;color:var(--text-muted)">@${esc(fk.author)} · v${fk.store_version||1} · ${fr}</span>
+      </button>`;
+    }).join('');
+  } else {
+    mForksSection.style.display='none';
+    mForksList.innerHTML = '';
+  }
   document.getElementById('mDesc').textContent = it.description||'';
   document.getElementById('mTools').textContent = (it.used_tools&&it.used_tools.length) ? ('사용 도구: '+it.used_tools.join(', ')) : '';
   document.getElementById('mWarn').innerHTML = (it.risk_flags&&it.risk_flags.length)
