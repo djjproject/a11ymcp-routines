@@ -544,6 +544,7 @@ window.addEventListener('DOMContentLoaded',function(){{
   <a class="btn primary" href="{deep_link}">A11yMCP 앱에서 열기</a>
   <a class="btn secondary" href="{intent_link}">앱이 안 열리면 여기 클릭 (Android)</a>
   <a class="btn secondary" href="https://github.com/djjproject/a11ymcp/releases/latest">A11yMCP 최신 APK 다운로드</a>
+  <a class="btn secondary" href="../../">전체 루틴 스토어 웹에서 보기</a>
 </div>
 </body></html>
 """
@@ -559,9 +560,255 @@ window.addEventListener('DOMContentLoaded',function(){{
     }
     with open(os.path.join(site_dir, "index.json"), "w", encoding="utf-8") as f:
         json.dump(catalog, f, ensure_ascii=False, indent=2)
+    with open(os.path.join(site_dir, "index.html"), "w", encoding="utf-8") as f:
+        f.write(build_web_store_html())
     with open(os.path.join(site_dir, ".nojekyll"), "w", encoding="utf-8") as f:
         f.write("")
     print(f"Built Routine Store catalog with {len(items)} routine(s) in {site_dir}/")
+
+
+def build_web_store_html():
+    return """<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>A11yMCP 루틴 스토어</title>
+<meta property="og:title" content="A11yMCP 루틴 스토어">
+<meta property="og:description" content="A11yMCP 안드로이드 자동화 커뮤니티 루틴 스토어 — 검색, 코드 미리보기, 별점·댓글, 원클릭 앱 설치">
+<meta property="og:type" content="website">
+<style>
+:root{--bg:#0B1220;--surface:#131C2E;--surface2:#1B263B;--outline:#26344D;--text:#F8FAFC;--sub:#94A3B8;--accent:#38BDF8;--accent-fg:#082F49;--warn-bg:#3B2314;--warn-fg:#FDBA74}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;line-height:1.5}
+a{color:var(--accent);text-decoration:none}
+.wrap{max-width:980px;margin:0 auto;padding:20px 16px 64px}
+header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
+.brand h1{margin:0;font-size:22px;display:flex;align-items:center;gap:8px}
+.brand p{margin:4px 0 0;font-size:13px;color:var(--sub)}
+.hdr-links{display:flex;gap:8px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:8px 14px;border-radius:999px;font-size:13px;font-weight:700;cursor:pointer;border:1px solid var(--outline);background:var(--surface2);color:var(--text);transition:.15s}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);color:var(--accent-fg);border-color:transparent}
+.btn.sm{padding:6px 12px;font-size:12px}
+.panel{background:var(--surface);border:1px solid var(--outline);border-radius:16px;padding:14px;margin-bottom:16px}
+.search-row{display:flex;gap:8px}
+.search-row input{flex:1;background:var(--surface2);border:1px solid var(--outline);border-radius:12px;padding:10px 14px;color:var(--text);font-size:14px;outline:none}
+.search-row input:focus{border-color:var(--accent)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chip{padding:6px 12px;border-radius:999px;font-size:12px;font-weight:600;border:1px solid var(--outline);background:var(--surface2);color:var(--sub);cursor:pointer;user-select:none}
+.chip.active{background:var(--accent);color:var(--accent-fg);border-color:transparent}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.card{background:var(--surface);border:1px solid var(--outline);border-radius:16px;padding:15px;display:flex;flex-direction:column;gap:8px;transition:.15s}
+.card:hover{border-color:#38BDF866}
+.card-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.card-title{font-size:15.5px;font-weight:700;margin:0;word-break:keep-all}
+.cat-pill{flex-shrink:0;font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;background:#183652;color:#BAE6FD;border:1px solid #38BDF844}
+.meta{font-size:12px;color:var(--sub)}
+.fork{font-size:12px;color:var(--accent);cursor:pointer}
+.desc{font-size:13px;color:#CBD5E1;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;min-height:38px}
+.badges{display:flex;flex-wrap:wrap;gap:5px;font-size:11.5px;color:var(--sub)}
+.badge-warn{background:var(--warn-bg);color:var(--warn-fg);padding:2px 7px;border-radius:6px;font-weight:600}
+.badge-tag{background:var(--surface2);padding:2px 7px;border-radius:6px}
+.card-actions{display:flex;gap:6px;margin-top:auto;padding-top:6px}
+.card-actions .btn{flex:1}
+.empty{text-align:center;color:var(--sub);padding:48px 16px;background:var(--surface);border:1px solid var(--outline);border-radius:16px}
+.modal-bg{position:fixed;inset:0;background:rgba(2,6,23,.78);display:none;align-items:center;justify-content:center;padding:16px;z-index:100}
+.modal-bg.open{display:flex}
+.modal{width:100%;max-width:760px;max-height:90vh;overflow:auto;background:var(--surface);border:1px solid var(--outline);border-radius:18px;padding:18px}
+.modal-hdr{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.modal-hdr h2{margin:0;font-size:18px}
+pre.code{background:#090F1C;border:1px solid var(--outline);border-radius:12px;padding:12px;overflow:auto;max-height:340px;font-size:12px;line-height:1.45;color:#E2E8F0;margin:10px 0}
+.comment{background:var(--surface2);border:1px solid var(--outline);border-radius:12px;padding:10px 12px;margin-top:8px}
+.comment-meta{font-size:12px;color:var(--sub);margin-bottom:4px}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#0F172A;border:1px solid var(--accent);color:var(--text);padding:10px 18px;border-radius:999px;font-size:13px;display:none;z-index:200}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <h1>A11yMCP 루틴 스토어</h1>
+      <p id="subtitle">커뮤니티 자동화 루틴을 웹에서 둘러보고 A11yMCP 앱으로 바로 설치하세요.</p>
+    </div>
+    <div class="hdr-links">
+      <a class="btn primary sm" href="https://github.com/djjproject/a11ymcp/releases/latest" target="_blank" rel="noopener">최신 APK 다운로드</a>
+      <a class="btn sm" href="https://github.com/djjproject/a11ymcp-routines" target="_blank" rel="noopener">GitHub 저장소</a>
+    </div>
+  </header>
+
+  <div class="panel">
+    <div class="search-row">
+      <input id="search" type="search" placeholder="루틴 이름, 설명, 태그, 작성자 검색…">
+    </div>
+    <div id="chips" class="chips"></div>
+  </div>
+
+  <div id="grid" class="grid"></div>
+</div>
+
+<div id="modalBg" class="modal-bg" onclick="if(event.target===this)closeModal()">
+  <div class="modal">
+    <div class="modal-hdr">
+      <h2 id="mTitle"></h2>
+      <div style="display:flex;gap:6px">
+        <button class="btn sm" id="mShareBtn">링크 복사</button>
+        <button class="btn sm" onclick="closeModal()">✕</button>
+      </div>
+    </div>
+    <div id="mMeta" class="meta"></div>
+    <div id="mFork" class="fork" style="margin-top:4px;display:none"></div>
+    <p id="mDesc" style="font-size:13.5px;color:#E2E8F0;margin:10px 0"></p>
+    <div id="mTools" class="meta" style="margin-bottom:8px"></div>
+    <div id="mWarn" style="margin-bottom:10px"></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
+      <a id="mOpenApp" class="btn primary sm" href="#">A11yMCP 앱에서 열기</a>
+      <button id="mCopyCode" class="btn sm">코드 복사</button>
+      <a id="mGithubIssue" class="btn sm" href="#" target="_blank" rel="noopener">GitHub에서 별점·댓글 달기</a>
+    </div>
+    <pre id="mCode" class="code">불러오는 중…</pre>
+    <h3 style="font-size:14px;margin:14px 0 6px">별점 및 댓글</h3>
+    <div id="mComments" class="meta">불러오는 중…</div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+const CATS = [
+  ['all','전체'], ['general','기타'], ['finance','금융·결제'], ['shopping','쇼핑·혜택'],
+  ['voucher','상품권·쿠폰'], ['utility','도구·유틸'], ['notification','알림·소통'],
+  ['system','시스템·보안'], ['tutorial','예제·튜토리얼']
+];
+const CAT_MAP = Object.fromEntries(CATS);
+let allItems = [];
+let activeCat = 'all';
+let currentCode = '';
+
+function esc(s){return String(s||'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]))}
+function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.style.display='block';clearTimeout(window._tt);window._tt=setTimeout(()=>t.style.display='none',2200)}
+function normCat(c){return (c && c!=='none' && CAT_MAP[c]) ? c : 'general'}
+
+function renderChips(){
+  const wrap = document.getElementById('chips');
+  wrap.innerHTML = CATS.map(([k,label])=>{
+    const cnt = k==='all' ? allItems.length : allItems.filter(it=>normCat(it.category)===k).length;
+    return `<button class="chip ${activeCat===k?'active':''}" onclick="setCat('${k}')">${esc(label)} (${cnt})</button>`;
+  }).join('');
+}
+function setCat(k){activeCat=k;renderChips();renderGrid();}
+
+function renderGrid(){
+  const q = document.getElementById('search').value.trim().toLowerCase();
+  const list = allItems.filter(it=>{
+    if(activeCat!=='all' && normCat(it.category)!==activeCat) return false;
+    if(!q) return true;
+    const hay = [it.name,it.description,it.author,it.id,...(it.tags||[])].join(' ').toLowerCase();
+    return hay.includes(q);
+  });
+  const g = document.getElementById('grid');
+  if(!list.length){
+    g.innerHTML = '<div class="empty" style="grid-column:1/-1">조건에 맞는 루틴이 없습니다.</div>';
+    return;
+  }
+  g.innerHTML = list.map(it=>{
+    const rating = it.rating_count>0 ? `★ ${Number(it.avg_rating).toFixed(1)} (${it.rating_count})` : '별점 없음';
+    const badges = [];
+    if(it.linked_task_count>0) badges.push(`<span class="badge-tag">⏰ ${it.linked_task_count}</span>`);
+    if(it.linked_trigger_count>0) badges.push(`<span class="badge-tag">⚡ ${it.linked_trigger_count}</span>`);
+    (it.risk_flags||[]).forEach(r=>badges.push(`<span class="badge-warn">⚠ ${esc(r)}</span>`));
+    (it.tags||[]).forEach(t=>badges.push(`<span class="badge-tag">#${esc(t)}</span>`));
+    const forkHtml = it.forked_from ? `<div class="fork" onclick="openDetail('${esc(it.forked_from)}')">🍴 @${esc(it.forked_from_author||it.forked_from)} 에서 포크됨</div>` : '';
+    return `<div class="card">
+      <div class="card-top">
+        <h3 class="card-title">${esc(it.name)}</h3>
+        <span class="cat-pill">${esc(CAT_MAP[normCat(it.category)])}</span>
+      </div>
+      <div class="meta">@${esc(it.author)} · v${it.store_version||1} · ${rating} · 💬 ${it.comment_count||0}</div>
+      ${forkHtml}
+      <div class="desc">${esc(it.description||'설명 없음')}</div>
+      <div class="badges">${badges.join('')}</div>
+      <div class="card-actions">
+        <a class="btn primary sm" href="a11ymcp://store/routine/${encodeURIComponent(it.id)}">앱에서 열기</a>
+        <button class="btn sm" onclick="openDetail('${esc(it.id)}')">상세 · 코드</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+async function openDetail(id){
+  const it = allItems.find(x=>x.id===id);
+  if(!it){toast('루틴을 찾을 수 없습니다.');return;}
+  currentCode = '';
+  document.getElementById('mTitle').textContent = it.name;
+  const rating = it.rating_count>0 ? `★ ${Number(it.avg_rating).toFixed(1)} (${it.rating_count})` : '별점 없음';
+  document.getElementById('mMeta').textContent = `@${it.author} · v${it.store_version||1} · ${CAT_MAP[normCat(it.category)]} · ${rating}`;
+  const mFork = document.getElementById('mFork');
+  if(it.forked_from){
+    mFork.style.display='block';
+    mFork.textContent = `🍴 @${it.forked_from_author||it.forked_from} 에서 포크됨 (원본 보기)`;
+    mFork.onclick = ()=>openDetail(it.forked_from);
+  } else { mFork.style.display='none'; }
+  document.getElementById('mDesc').textContent = it.description||'';
+  document.getElementById('mTools').textContent = (it.used_tools&&it.used_tools.length) ? ('사용 도구: '+it.used_tools.join(', ')) : '';
+  document.getElementById('mWarn').innerHTML = (it.risk_flags&&it.risk_flags.length)
+    ? `<span class="badge-warn">⚠ 민감 기능 포함 (${esc(it.risk_flags.join(', '))}). 설치 전 코드를 확인하세요.</span>` : '';
+  document.getElementById('mOpenApp').href = `a11ymcp://store/routine/${encodeURIComponent(it.id)}`;
+  document.getElementById('mGithubIssue').href = it.issue_number>0
+    ? `https://github.com/djjproject/a11ymcp-routines/issues/${it.issue_number}`
+    : 'https://github.com/djjproject/a11ymcp-routines/issues';
+  document.getElementById('mShareBtn').onclick = ()=>{
+    const url = `https://djjproject.github.io/a11ymcp-routines/r/${it.id}/`;
+    navigator.clipboard?.writeText(url);
+    toast('공유 링크를 복사했습니다!');
+  };
+  document.getElementById('mCopyCode').onclick = ()=>{
+    if(!currentCode) return;
+    navigator.clipboard?.writeText(currentCode);
+    toast('코드를 복사했습니다!');
+  };
+  document.getElementById('mCode').textContent = '불러오는 중…';
+  document.getElementById('mComments').textContent = '불러오는 중…';
+  document.getElementById('modalBg').classList.add('open');
+
+  try{
+    const rRes = await fetch((it.routine_path||`routines/${it.id}.json`)+`?t=${Date.now()}`);
+    const rJson = await rRes.json();
+    currentCode = rJson.code||'';
+    document.getElementById('mCode').textContent = currentCode || '(코드 없음)';
+  }catch(e){
+    document.getElementById('mCode').textContent = '코드 로드 실패: '+e;
+  }
+  try{
+    const cRes = await fetch((it.comments_path||`comments/${it.id}.json`)+`?t=${Date.now()}`);
+    const cJson = await cRes.json();
+    const list = cJson.comments||[];
+    document.getElementById('mComments').innerHTML = list.length
+      ? list.map(c=>`<div class="comment"><div class="comment-meta">@${esc(c.author)} ${c.rating>0?'· '+'★'.repeat(c.rating):''}</div><div>${esc(c.body||'')}</div></div>`).join('')
+      : '아직 댓글이 없습니다.';
+  }catch(e){
+    document.getElementById('mComments').textContent = '아직 댓글이 없습니다.';
+  }
+}
+function closeModal(){document.getElementById('modalBg').classList.remove('open');}
+
+document.getElementById('search').addEventListener('input', renderGrid);
+(async()=>{
+  try{
+    const res = await fetch(`index.json?t=${Date.now()}`);
+    const data = await res.json();
+    allItems = data.routines||[];
+    document.getElementById('subtitle').textContent = `총 ${allItems.length}개의 커뮤니티 루틴 · 웹에서 검색·코드 확인 후 A11yMCP 앱으로 바로 설치`;
+    renderChips();
+    renderGrid();
+  }catch(e){
+    document.getElementById('grid').innerHTML = `<div class="empty" style="grid-column:1/-1">스토어 로드 실패: ${esc(e)}</div>`;
+  }
+})();
+</script>
+</body>
+</html>
+"""
 
 
 def process_all_pending_issues():
