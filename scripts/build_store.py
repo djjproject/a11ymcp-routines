@@ -578,14 +578,14 @@ def build_site(site_dir):
 <meta property="og:type" content="website">
 {og_img_tags}
 <style>
-body{{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0B1220;color:#F8FAFC;font-family:-apple-system,BlinkMacSystemFont,sans-serif;padding:20px;box-sizing:border-box}}
-.card{{max-width:420px;width:100%;background:#131C2E;border:1px solid #26344D;border-radius:18px;padding:24px;text-align:center}}
-h1{{font-size:19px;margin:0 0 8px}}
-.meta{{font-size:13px;color:#94A3B8;margin-bottom:14px}}
-.desc{{font-size:14px;color:#CBD5E1;line-height:1.5;margin-bottom:22px}}
-.btn{{display:block;padding:13px 16px;border-radius:999px;text-decoration:none;font-weight:700;font-size:14px;margin-bottom:10px}}
-.primary{{background:#38BDF8;color:#082F49}}
-.secondary{{background:#1E293B;color:#E2E8F0;border:1px solid #334155}}
+body{{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#f6f8fa;color:#1f2328;font-family:-apple-system,BlinkMacSystemFont,sans-serif;padding:20px;box-sizing:border-box}}
+.card{{max-width:420px;width:100%;background:#ffffff;border:1px solid #d0d7de;border-radius:14px;padding:24px;text-align:center;box-shadow:0 8px 24px rgba(15,23,42,.06)}}
+h1{{font-size:19px;margin:0 0 8px;color:#1f2328}}
+.meta{{font-size:13px;color:#59636e;margin-bottom:14px}}
+.desc{{font-size:14px;color:#334155;line-height:1.5;margin-bottom:22px}}
+.btn{{display:block;padding:12px 16px;border-radius:8px;text-decoration:none;font-weight:700;font-size:14px;margin-bottom:10px}}
+.primary{{background:#0969da;color:#ffffff}}
+.secondary{{background:#f6f8fa;color:#1f2328;border:1px solid #d0d7de}}
 </style>
 <script>
 window.addEventListener('DOMContentLoaded',function(){{
@@ -650,24 +650,24 @@ def build_web_store_html():
   <meta name="twitter:image" content="https://djjproject.github.io/a11ymcp-routines/og-store.png" />
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/styles/github-dark.min.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/styles/github.min.css" />
   <script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/highlight.min.js"></script>
   <script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/languages/javascript.min.js"></script>
   <style>
     :root {
-      --bg: #0d1117;
-      --surface: #161b22;
-      --surface-hover: #1c2128;
-      --border: #30363d;
-      --border-subtle: #21262d;
-      --text: #e6edf3;
-      --text-muted: #8b949e;
-      --accent: #2f81f7;
-      --accent-hover: #58a6ff;
-      --warn-bg: rgba(187, 128, 9, 0.15);
-      --warn-border: rgba(187, 128, 9, 0.4);
-      --warn-text: #d29922;
-      --code-bg: #0a0d12;
+      --bg: #f6f8fa;
+      --surface: #ffffff;
+      --surface-hover: #f3f4f6;
+      --border: #d0d7de;
+      --border-subtle: #e5e7eb;
+      --text: #1f2328;
+      --text-muted: #59636e;
+      --accent: #0969da;
+      --accent-hover: #0550ae;
+      --warn-bg: #fff8c5;
+      --warn-border: #d4a72c;
+      --warn-text: #9a6700;
+      --code-bg: #ffffff;
     }
     * { box-sizing: border-box; }
     html, body {
@@ -685,9 +685,9 @@ def build_web_store_html():
     /* Top bar */
     .topbar {
       position: sticky; top: 0; z-index: 40;
-      background: rgba(13, 17, 23, 0.92);
+      background: rgba(255, 255, 255, 0.92);
       backdrop-filter: blur(12px);
-      border-bottom: 1px solid var(--border-subtle);
+      border-bottom: 1px solid var(--border);
     }
     .topbar-inner {
       max-width: 1120px; margin: 0 auto; padding: 12px 20px;
@@ -792,7 +792,7 @@ def build_web_store_html():
     .fork-link { font-size: 12px; color: var(--accent-hover); background: none; border: none; padding: 0; text-align: left; }
     .fork-link:hover { text-decoration: underline; }
     .desc {
-      margin: 0; font-size: 13px; color: #c9d1d9;
+      margin: 0; font-size: 13px; color: #334155;
       display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
       min-height: 40px;
     }
@@ -807,7 +807,7 @@ def build_web_store_html():
     /* Modal */
     .modal-bg {
       position: fixed; inset: 0; z-index: 100;
-      background: rgba(1, 4, 9, 0.78); backdrop-filter: blur(4px);
+      background: rgba(15, 23, 42, 0.48); backdrop-filter: blur(4px);
       display: none; align-items: center; justify-content: center; padding: 16px;
     }
     .modal-bg.open { display: flex; }
@@ -840,13 +840,13 @@ def build_web_store_html():
     .code-table { width: 100%; border-collapse: collapse; table-layout: auto; }
     .code-table td { padding: 0; vertical-align: top; }
     .code-ln {
-      user-select: none; text-align: right; color: #484f58;
+      user-select: none; text-align: right; color: #8c959f;
       padding: 0 12px 0 10px !important; width: 1%; white-space: nowrap;
-      border-right: 1px solid var(--border-subtle); background: #0d1117;
+      border-right: 1px solid var(--border-subtle); background: #f6f8fa;
     }
-    .code-line { padding: 0 14px !important; white-space: pre; }
+    .code-line { padding: 0 14px !important; white-space: pre; background: #ffffff !important; }
     .code-scroll.wrap .code-line { white-space: pre-wrap; word-break: break-all; }
-    .code-table tr:hover td { background: rgba(110, 118, 129, 0.08); }
+    .code-table tr:hover td { background: #f3f6fa !important; }
 
     .comment {
       background: var(--bg); border: 1px solid var(--border-subtle);
@@ -932,7 +932,7 @@ def build_web_store_html():
         </div>
       </div>
 
-      <p id="mDesc" style="margin:0;color:#c9d1d9;font-size:13.5px"></p>
+      <p id="mDesc" style="margin:0;color:#334155;font-size:13.5px"></p>
       <div id="mTools" class="meta" style="font-family:ui-monospace,monospace"></div>
       <div id="mWarn"></div>
 
