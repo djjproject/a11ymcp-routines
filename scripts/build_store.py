@@ -108,6 +108,14 @@ def approve_submission_issue(issue_number):
         except Exception:
             prev_ver = 1
 
+    # Protect existing routine from being overwritten by a different author if IDs collide
+    repo_owner = REPO.split("/")[0].lower() if "/" in REPO else ""
+    if prev_author and author.lower() != prev_author.lower() and author.lower() != repo_owner:
+        rid = sanitize_id(f"{rid}_{issue_number}")
+        out_path = os.path.join(ROUTINES_DIR, f"{rid}.json")
+        prev_ver = 0
+        prev_author = ""
+
     # Always trust GitHub-authenticated issue author to prevent author spoofing
     verified_author = prev_author if prev_author else author
     now_iso = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
