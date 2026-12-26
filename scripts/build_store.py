@@ -6,6 +6,7 @@ syncs per-routine GitHub Issues for ratings & comments, and processes approved r
 import argparse
 import datetime
 import hashlib
+import html
 import json
 import os
 import re
@@ -378,6 +379,52 @@ def build_site(site_dir):
             })
 
     items.sort(key=lambda x: (-x["avg_rating"], -x["rating_count"], x["name"]))
+    for it in items:
+        rid = it["id"]
+        r_dir = os.path.join(site_dir, "r", rid)
+        os.makedirs(r_dir, exist_ok=True)
+        esc_name = html.escape(it["name"] or rid)
+        esc_desc = html.escape((it["description"] or "A11yMCP 자동화 루틴").replace("\n", " "))
+        esc_author = html.escape(it["author"] or "community")
+        deep_link = f"a11ymcp://store/routine/{rid}"
+        intent_link = f"intent://store/routine/{rid}#Intent;scheme=a11ymcp;package=com.djjproject.a11ymcp;S.browser_fallback_url=https%3A%2F%2Fgithub.com%2Fdjjproject%2Fa11ymcp%2Freleases%2Flatest;end"
+        landing = f"""<!doctype html>
+<html lang="ko"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{esc_name} · A11yMCP 루틴 스토어</title>
+<meta property="og:title" content="[A11yMCP 루틴] {esc_name}">
+<meta property="og:description" content="{esc_desc} (@{esc_author})">
+<meta property="og:type" content="website">
+<style>
+body{{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0B1220;color:#F8FAFC;font-family:-apple-system,BlinkMacSystemFont,sans-serif;padding:20px;box-sizing:border-box}}
+.card{{max-width:420px;width:100%;background:#131C2E;border:1px solid #26344D;border-radius:18px;padding:24px;text-align:center}}
+h1{{font-size:19px;margin:0 0 8px}}
+.meta{{font-size:13px;color:#94A3B8;margin-bottom:14px}}
+.desc{{font-size:14px;color:#CBD5E1;line-height:1.5;margin-bottom:22px}}
+.btn{{display:block;padding:13px 16px;border-radius:999px;text-decoration:none;font-weight:700;font-size:14px;margin-bottom:10px}}
+.primary{{background:#38BDF8;color:#082F49}}
+.secondary{{background:#1E293B;color:#E2E8F0;border:1px solid #334155}}
+</style>
+<script>
+window.addEventListener('DOMContentLoaded',function(){{
+  var isAndroid=/Android/i.test(navigator.userAgent||'');
+  if(isAndroid){{ window.location.href={json.dumps(deep_link)}; }}
+}});
+</script>
+</head><body>
+<div class="card">
+  <h1>{esc_name}</h1>
+  <div class="meta">@{esc_author} · v{it['store_version']} · A11yMCP Routine Store</div>
+  <div class="desc">{esc_desc}</div>
+  <a class="btn primary" href="{deep_link}">A11yMCP 앱에서 열기</a>
+  <a class="btn secondary" href="{intent_link}">앱이 안 열리면 여기 클릭 (Android)</a>
+  <a class="btn secondary" href="https://github.com/djjproject/a11ymcp/releases/latest">A11yMCP 최신 APK 다운로드</a>
+</div>
+</body></html>
+"""
+        with open(os.path.join(r_dir, "index.html"), "w", encoding="utf-8") as f:
+            f.write(landing)
+
     catalog = {
         "schema_version": 1,
         "repo": REPO,
