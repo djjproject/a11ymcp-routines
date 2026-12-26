@@ -317,6 +317,109 @@ def fetch_comments_and_ratings(issue_number):
     return cleaned, avg_rating, rating_count
 
 
+CATEGORY_KO = {
+    "none": "미지정",
+    "finance": "금융·결제",
+    "shopping": "쇼핑·혜택",
+    "voucher": "상품권·쿠폰",
+    "utility": "도구·유틸",
+    "notification": "알림·소통",
+    "system": "시스템·보안",
+    "tutorial": "예제·튜토리얼",
+    "general": "기타",
+}
+
+
+def render_og_card(out_png_path, item):
+    try:
+        from PIL import Image, ImageDraw, ImageFont
+    except Exception:
+        return False
+
+    W, H = 1200, 630
+    img = Image.new("RGB", (W, H), (11, 18, 32))
+    draw = ImageDraw.Draw(img)
+
+    # Subtle vertical gradient
+    for y in range(H):
+        t = y / float(H)
+        r = int(11 + 8 * t)
+        g = int(18 + 14 * t)
+        b = int(32 + 24 * t)
+        draw.line([(0, y), (W, y)], fill=(r, g, b))
+
+    # Accent glow bars
+    draw.rectangle([0, 0, W, 10], fill=(56, 189, 248))
+    draw.rounded_rectangle([54, 52, W - 54, H - 52], radius=28, fill=(19, 28, 46), outline=(44, 62, 92), width=2)
+
+    def load_font(size, bold=True):
+        candidates = [
+            "/usr/share/fonts/truetype/nanum/NanumSquareB.ttf" if bold else "/usr/share/fonts/truetype/nanum/NanumSquareR.ttf",
+            "/usr/share/fonts/truetype/nanum/NanumBarunGothicBold.ttf" if bold else "/usr/share/fonts/truetype/nanum/NanumBarunGothic.ttf",
+            "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf" if bold else "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+        ]
+        for p in candidates:
+            if os.path.exists(p):
+                try:
+                    return ImageFont.truetype(p, size)
+                except Exception:
+                    pass
+        return ImageFont.load_default()
+
+    f_brand = load_font(28, True)
+    f_badge = load_font(24, True)
+    f_title = load_font(54, True)
+    f_desc = load_font(30, False)
+    f_meta = load_font(26, False)
+
+    # Strip non-BMP emoji characters that bitmap fonts can't render
+    def clean_txt(s):
+        return "".join(ch for ch in (s or "") if ord(ch) < 0x10000).strip()
+
+    # Header brand + category pill
+    draw.text((100, 96), "A11yMCP Routine Store", fill=(56, 189, 248), font=f_brand)
+    cat_label = CATEGORY_KO.get((item.get("category") or "none").lower(), "기타")
+    pill_x1 = W - 100
+    bbox = draw.textbbox((0, 0), cat_label, font=f_badge)
+    pw = (bbox[2] - bbox[0]) + 44
+    draw.rounded_rectangle([pill_x1 - pw, 88, pill_x1, 138], radius=24, fill=(24, 54, 82), outline=(56, 189, 248), width=2)
+    draw.text((pill_x1 - pw + 22, 100), cat_label, fill=(186, 230, 253), font=f_badge)
+
+    # Title (up to 2 lines)
+    title = clean_txt(item.get("name") or item.get("id"))
+    if len(title) > 22:
+        t1, t2 = title[:22], title[22:44] + ("…" if len(title) > 44 else "")
+        draw.text((100, 188), t1, fill=(248, 250, 252), font=f_title)
+        draw.text((100, 256), t2, fill=(248, 250, 252), font=f_title)
+        desc_y = 342
+    else:
+        draw.text((100, 204), title, fill=(248, 250, 252), font=f_title)
+        desc_y = 304
+
+    # Description (up to 2 lines)
+    desc = clean_txt((item.get("description") or "A11yMCP 자동화 루틴").replace("\n", " "))
+    d1 = desc[:38]
+    d2 = (desc[38:74] + ("…" if len(desc) > 74 else "")) if len(desc) > 38 else ""
+    draw.text((100, desc_y), d1, fill=(148, 163, 184), font=f_desc)
+    if d2:
+        draw.text((100, desc_y + 42), d2, fill=(148, 163, 184), font=f_desc)
+
+    # Footer divider + author/version/rating
+    draw.line([(100, H - 150), (W - 100, H - 150)], fill=(38, 52, 77), width=2)
+    author = clean_txt(item.get("author") or "community")
+    ver = int(item.get("store_version") or 1)
+    rc = int(item.get("rating_count") or 0)
+    ar = float(item.get("avg_rating") or 0.0)
+    rating_txt = f"★ {ar:.1f} ({rc})" if rc > 0 else "신규 루틴"
+    draw.text((100, H - 122), f"@{author}  ·  v{ver}  ·  {rating_txt}", fill=(203, 213, 225), font=f_meta)
+    cta = "앱에서 바로 열기 →"
+    cb = draw.textbbox((0, 0), cta, font=f_badge)
+    draw.text((W - 100 - (cb[2] - cb[0]), H - 120), cta, fill=(56, 189, 248), font=f_badge)
+
+    img.save(out_png_path, format="PNG", optimize=True)
+    return True
+
+
 def build_site(site_dir):
     if os.path.exists(site_dir):
         shutil.rmtree(site_dir)
@@ -383,6 +486,15 @@ def build_site(site_dir):
         rid = it["id"]
         r_dir = os.path.join(site_dir, "r", rid)
         os.makedirs(r_dir, exist_ok=True)
+        og_ok = render_og_card(os.path.join(r_dir, "og.png"), it)
+        og_img_url = f"https://djjproject.github.io/a11ymcp-routines/r/{rid}/og.png"
+        og_img_tags = (
+            f'<meta property="og:image" content="{og_img_url}">\n'
+            f'<meta property="og:image:width" content="1200">\n'
+            f'<meta property="og:image:height" content="630">\n'
+            f'<meta name="twitter:card" content="summary_large_image">\n'
+            f'<meta name="twitter:image" content="{og_img_url}">'
+        ) if og_ok else ""
         esc_name = html.escape(it["name"] or rid)
         esc_desc = html.escape((it["description"] or "A11yMCP 자동화 루틴").replace("\n", " "))
         esc_author = html.escape(it["author"] or "community")
@@ -395,6 +507,7 @@ def build_site(site_dir):
 <meta property="og:title" content="[A11yMCP 루틴] {esc_name}">
 <meta property="og:description" content="{esc_desc} (@{esc_author})">
 <meta property="og:type" content="website">
+{og_img_tags}
 <style>
 body{{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0B1220;color:#F8FAFC;font-family:-apple-system,BlinkMacSystemFont,sans-serif;padding:20px;box-sizing:border-box}}
 .card{{max-width:420px;width:100%;background:#131C2E;border:1px solid #26344D;border-radius:18px;padding:24px;text-align:center}}

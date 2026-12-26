@@ -40,6 +40,11 @@ jobs:
         with:
           python-version: '3.12'
 
+      - name: Install Pillow & Korean fonts for OG thumbnails
+        run: |
+          pip install --quiet pillow
+          sudo apt-get update -qq && sudo apt-get install -y -qq fonts-nanum >/dev/null
+
       - name: Process routine submission (auto-publish on [Submit] or approved label)
         if: github.event_name == 'issues' && ((github.event.action == 'opened' && startsWith(github.event.issue.title, '[Submit] ')) || (github.event.action == 'labeled' && github.event.label.name == 'approved'))
         env:
