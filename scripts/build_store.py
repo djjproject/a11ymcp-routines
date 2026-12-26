@@ -662,13 +662,25 @@ pre.code{background:#090F1C;border:1px solid var(--outline);border-radius:12px;p
     <div id="mTools" class="meta" style="margin-bottom:8px"></div>
     <div id="mWarn" style="margin-bottom:10px"></div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
-      <a id="mOpenApp" class="btn primary sm" href="#">A11yMCP 앱에서 열기</a>
+      <button id="mOpenApp" class="btn primary sm">앱에서 설치</button>
       <button id="mCopyCode" class="btn sm">코드 복사</button>
       <a id="mGithubIssue" class="btn sm" href="#" target="_blank" rel="noopener">GitHub에서 별점·댓글 달기</a>
     </div>
     <pre id="mCode" class="code">불러오는 중…</pre>
     <h3 style="font-size:14px;margin:14px 0 6px">별점 및 댓글</h3>
     <div id="mComments" class="meta">불러오는 중…</div>
+  </div>
+</div>
+
+<div id="needAppBg" class="modal-bg" onclick="if(event.target===this)closeNeedApp()">
+  <div class="modal" style="max-width:420px;text-align:center">
+    <h2 style="margin:0 0 8px;font-size:18px">A11yMCP 앱이 필요합니다</h2>
+    <p id="needAppMsg" style="font-size:13.5px;color:#CBD5E1;margin:0 0 18px;line-height:1.6"></p>
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <a class="btn primary" href="https://github.com/djjproject/a11ymcp" target="_blank" rel="noopener">A11yMCP GitHub로 이동</a>
+      <a class="btn" href="https://github.com/djjproject/a11ymcp/releases/latest" target="_blank" rel="noopener">최신 APK 다운로드</a>
+      <button class="btn" onclick="closeNeedApp()">닫기</button>
+    </div>
   </div>
 </div>
 
@@ -729,7 +741,7 @@ function renderGrid(){
       <div class="desc">${esc(it.description||'설명 없음')}</div>
       <div class="badges">${badges.join('')}</div>
       <div class="card-actions">
-        <a class="btn primary sm" href="a11ymcp://store/routine/${encodeURIComponent(it.id)}">앱에서 열기</a>
+        <button class="btn primary sm" onclick="installInApp('${esc(it.id)}')">앱에서 설치</button>
         <button class="btn sm" onclick="openDetail('${esc(it.id)}')">상세 · 코드</button>
       </div>
     </div>`;
@@ -753,7 +765,7 @@ async function openDetail(id){
   document.getElementById('mTools').textContent = (it.used_tools&&it.used_tools.length) ? ('사용 도구: '+it.used_tools.join(', ')) : '';
   document.getElementById('mWarn').innerHTML = (it.risk_flags&&it.risk_flags.length)
     ? `<span class="badge-warn">⚠ 민감 기능 포함 (${esc(it.risk_flags.join(', '))}). 설치 전 코드를 확인하세요.</span>` : '';
-  document.getElementById('mOpenApp').href = `a11ymcp://store/routine/${encodeURIComponent(it.id)}`;
+  document.getElementById('mOpenApp').onclick = ()=>installInApp(it.id);
   document.getElementById('mGithubIssue').href = it.issue_number>0
     ? `https://github.com/djjproject/a11ymcp-routines/issues/${it.issue_number}`
     : 'https://github.com/djjproject/a11ymcp-routines/issues';
@@ -791,6 +803,32 @@ async function openDetail(id){
   }
 }
 function closeModal(){document.getElementById('modalBg').classList.remove('open');}
+function closeNeedApp(){document.getElementById('needAppBg').classList.remove('open');}
+function showNeedApp(name){
+  document.getElementById('needAppMsg').textContent =
+    `'${name||'이 루틴'}'을(를) 설치하려면 안드로이드 기기에 A11yMCP 앱이 설치되어 있어야 합니다.`;
+  document.getElementById('needAppBg').classList.add('open');
+}
+function installInApp(id){
+  const it = allItems.find(x=>x.id===id);
+  const name = it ? it.name : id;
+  const isAndroid = /Android/i.test(navigator.userAgent||'');
+  if(!isAndroid){
+    showNeedApp(name);
+    return;
+  }
+  const deepLink = `a11ymcp://store/routine/${encodeURIComponent(id)}`;
+  let hidden = false;
+  const onVis = ()=>{ if(document.hidden) hidden = true; };
+  document.addEventListener('visibilitychange', onVis, {once:true});
+  window.location.href = deepLink;
+  setTimeout(()=>{
+    document.removeEventListener('visibilitychange', onVis);
+    if(!hidden && !document.hidden){
+      showNeedApp(name);
+    }
+  }, 1500);
+}
 
 document.getElementById('search').addEventListener('input', renderGrid);
 (async()=>{
