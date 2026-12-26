@@ -428,6 +428,63 @@ def render_og_card(out_png_path, item):
     return True
 
 
+def render_store_hero_og(src_hero_path, out_png_path):
+    try:
+        from PIL import Image, ImageDraw, ImageFont
+    except Exception:
+        return False
+    if not os.path.exists(src_hero_path):
+        return False
+    try:
+        W, H = 1200, 630
+        base = Image.open(src_hero_path).convert("RGBA")
+        bw, bh = base.size
+        scale = max(W / float(bw), H / float(bh))
+        nw, nh = int(bw * scale), int(bh * scale)
+        base = base.resize((nw, nh), Image.LANCZOS)
+        left = (nw - W) // 2
+        top = (nh - H) // 2
+        base = base.crop((left, top, left + W, top + H))
+
+        overlay = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+        odraw = ImageDraw.Draw(overlay)
+        # Subtle bottom vignette for crisp badge readability
+        for y in range(H - 180, H):
+            alpha = int(165 * ((y - (H - 180)) / 180.0))
+            odraw.line([(0, y), (W, y)], fill=(8, 15, 28, alpha))
+        odraw.rectangle([0, 0, W, 8], fill=(56, 189, 248, 255))
+
+        # Sleek frosted pill badge at bottom-right: "✦ Routine Store"
+        font = None
+        for p in ("/usr/share/fonts/truetype/nanum/NanumSquareB.ttf",
+                  "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"):
+            if os.path.exists(p):
+                try:
+                    font = ImageFont.truetype(p, 38)
+                    break
+                except Exception:
+                    pass
+        if font is None:
+            font = ImageFont.load_default()
+        label = "Routine Store"
+        bb = odraw.textbbox((0, 0), label, font=font)
+        tw, th = bb[2] - bb[0], bb[3] - bb[1]
+        pad_x, pad_y = 34, 18
+        rx2, ry2 = W - 44, H - 38
+        rx1, ry1 = rx2 - (tw + pad_x * 2 + 28), ry2 - (th + pad_y * 2)
+        odraw.rounded_rectangle([rx1, ry1, rx2, ry2], radius=34, fill=(11, 24, 44, 225), outline=(56, 189, 248, 255), width=3)
+        # Cyan glowing dot inside pill
+        dot_cx, dot_cy = rx1 + 32, (ry1 + ry2) // 2
+        odraw.ellipse([dot_cx - 8, dot_cy - 8, dot_cx + 8, dot_cy + 8], fill=(56, 189, 248, 255))
+        odraw.text((rx1 + 54, ry1 + pad_y - 3), label, fill=(240, 249, 255, 255), font=font)
+
+        merged = Image.alpha_composite(base, overlay).convert("RGB")
+        merged.save(out_png_path, format="PNG", optimize=True)
+        return True
+    except Exception:
+        return False
+
+
 def build_site(site_dir):
     if os.path.exists(site_dir):
         shutil.rmtree(site_dir)
@@ -560,6 +617,12 @@ window.addEventListener('DOMContentLoaded',function(){{
     }
     with open(os.path.join(site_dir, "index.json"), "w", encoding="utf-8") as f:
         json.dump(catalog, f, ensure_ascii=False, indent=2)
+    assets_dir = "assets"
+    for fname in ("hero_banner.jpg", "logo.svg"):
+        src = os.path.join(assets_dir, fname)
+        if os.path.exists(src):
+            shutil.copy2(src, os.path.join(site_dir, fname))
+    render_store_hero_og(os.path.join(assets_dir, "hero_banner.jpg"), os.path.join(site_dir, "og-store.png"))
     with open(os.path.join(site_dir, "index.html"), "w", encoding="utf-8") as f:
         f.write(build_web_store_html())
     with open(os.path.join(site_dir, ".nojekyll"), "w", encoding="utf-8") as f:
@@ -574,18 +637,34 @@ def build_web_store_html():
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>A11yMCP 루틴 스토어</title>
+<link rel="icon" type="image/svg+xml" href="logo.svg">
 <meta property="og:title" content="A11yMCP 루틴 스토어">
 <meta property="og:description" content="A11yMCP 안드로이드 자동화 커뮤니티 루틴 스토어 — 검색, 코드 미리보기, 별점·댓글, 원클릭 앱 설치">
 <meta property="og:type" content="website">
+<meta property="og:image" content="https://djjproject.github.io/a11ymcp-routines/og-store.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://djjproject.github.io/a11ymcp-routines/og-store.png">
 <style>
 :root{--bg:#0B1220;--surface:#131C2E;--surface2:#1B263B;--outline:#26344D;--text:#F8FAFC;--sub:#94A3B8;--accent:#38BDF8;--accent-fg:#082F49;--warn-bg:#3B2314;--warn-fg:#FDBA74}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;line-height:1.5}
 a{color:var(--accent);text-decoration:none}
 .wrap{max-width:980px;margin:0 auto;padding:20px 16px 64px}
-header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
-.brand h1{margin:0;font-size:22px;display:flex;align-items:center;gap:8px}
-.brand p{margin:4px 0 0;font-size:13px;color:var(--sub)}
+header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+.brand h1{margin:0;font-size:20px;display:flex;align-items:center;gap:10px}
+.brand img.logo{width:30px;height:30px;border-radius:8px}
+.hero{display:grid;grid-template-columns:1.15fr 1fr;gap:16px;align-items:center;background:linear-gradient(135deg,#131C2E,#0F1A2E);border:1px solid var(--outline);border-radius:18px;padding:18px;margin-bottom:16px}
+.hero-kicker{display:inline-flex;align-items:center;gap:7px;padding:4px 12px;border-radius:999px;font-size:12px;font-weight:700;letter-spacing:.03em;color:#BAE6FD;background:rgba(56,189,248,.12);border:1px solid rgba(56,189,248,.4);margin-bottom:10px}
+.hero-kicker .dot{width:7px;height:7px;border-radius:50%;background:#38BDF8;box-shadow:0 0 10px #38BDF8}
+.hero h2{margin:0 0 8px;font-size:22px;line-height:1.3}
+.hero p{margin:0 0 14px;font-size:13.5px;color:var(--sub);line-height:1.55}
+.hero-media{position:relative;border-radius:12px;overflow:hidden;border:1px solid #26344D}
+.hero-img{width:100%;height:auto;display:block;object-fit:cover}
+.hero-badge{position:absolute;right:10px;bottom:10px;display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:rgba(11,24,44,.84);backdrop-filter:blur(8px);border:1px solid rgba(56,189,248,.65);color:#F0F9FF;font-size:12px;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.45)}
+.hero-badge .dot{width:7px;height:7px;border-radius:50%;background:#38BDF8;box-shadow:0 0 8px #38BDF8}
+@media(max-width:720px){.hero{grid-template-columns:1fr}}
 .hdr-links{display:flex;gap:8px;flex-wrap:wrap}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:8px 14px;border-radius:999px;font-size:13px;font-weight:700;cursor:pointer;border:1px solid var(--outline);background:var(--surface2);color:var(--text);transition:.15s}
 .btn:hover{border-color:var(--accent)}
@@ -628,14 +707,30 @@ pre.code{background:#090F1C;border:1px solid var(--outline);border-radius:12px;p
 <div class="wrap">
   <header>
     <div class="brand">
-      <h1>A11yMCP 루틴 스토어</h1>
-      <p id="subtitle">커뮤니티 자동화 루틴을 웹에서 둘러보고 A11yMCP 앱으로 바로 설치하세요.</p>
+      <h1><img class="logo" src="logo.svg" alt="A11yMCP">A11yMCP 루틴 스토어</h1>
     </div>
     <div class="hdr-links">
       <a class="btn primary sm" href="https://github.com/djjproject/a11ymcp/releases/latest" target="_blank" rel="noopener">최신 APK 다운로드</a>
-      <a class="btn sm" href="https://github.com/djjproject/a11ymcp-routines" target="_blank" rel="noopener">GitHub 저장소</a>
+      <a class="btn sm" href="https://github.com/djjproject/a11ymcp" target="_blank" rel="noopener">A11yMCP GitHub</a>
+      <a class="btn sm" href="https://github.com/djjproject/a11ymcp-routines" target="_blank" rel="noopener">스토어 저장소</a>
     </div>
   </header>
+
+  <section class="hero">
+    <div>
+      <div class="hero-kicker"><span class="dot"></span>Routine Store</div>
+      <h2>안드로이드 자동화 루틴을<br>한 번의 탭으로 설치하세요</h2>
+      <p id="subtitle">커뮤니티 자동화 루틴을 웹에서 둘러보고 A11yMCP 앱으로 바로 설치하세요.</p>
+      <div class="hdr-links">
+        <a class="btn primary" href="https://djjproject.github.io/a11ymcp/" target="_blank" rel="noopener">A11yMCP 웹 설치 마법사</a>
+        <a class="btn" href="https://github.com/djjproject/a11ymcp/blob/master/docs/ROUTINES.md" target="_blank" rel="noopener">루틴 제작 가이드</a>
+      </div>
+    </div>
+    <div class="hero-media">
+      <img class="hero-img" src="hero_banner.jpg" alt="A11yMCP 온디바이스 안드로이드 MCP 서버 아키텍처">
+      <span class="hero-badge"><span class="dot"></span>Routine Store</span>
+    </div>
+  </section>
 
   <div class="panel">
     <div class="search-row">
