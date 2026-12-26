@@ -124,6 +124,10 @@ def approve_submission_issue(issue_number):
         "updated_at": now_iso,
         "code": code,
     }
+    if isinstance(obj.get("scheduled_tasks"), list) and obj.get("scheduled_tasks"):
+        normalized["scheduled_tasks"] = obj["scheduled_tasks"][:20]
+    if isinstance(obj.get("notification_triggers"), list) and obj.get("notification_triggers"):
+        normalized["notification_triggers"] = obj["notification_triggers"][:20]
     with open(out_path, "w", encoding="utf-8") as f:
         json.dump(normalized, f, ensure_ascii=False, indent=2)
         f.write("\n")
@@ -479,6 +483,8 @@ def build_site(site_dir):
                 "avg_rating": avg_rating,
                 "rating_count": rating_count,
                 "comment_count": len(comments),
+                "linked_task_count": len(r.get("scheduled_tasks") or []) if isinstance(r.get("scheduled_tasks"), list) else 0,
+                "linked_trigger_count": len(r.get("notification_triggers") or []) if isinstance(r.get("notification_triggers"), list) else 0,
             })
 
     items.sort(key=lambda x: (-x["avg_rating"], -x["rating_count"], x["name"]))
