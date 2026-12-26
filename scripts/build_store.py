@@ -594,7 +594,8 @@ def build_site(site_dir):
         it["fork_root_id"] = root_id
         it["fork_root_author"] = root_author
 
-    items.sort(key=lambda x: (-x["avg_rating"], -x["rating_count"], x["name"]))
+    # Sort newest first (updated_at descending), then by rating and name
+    items.sort(key=lambda x: (x.get("updated_at") or "", x.get("avg_rating") or 0.0, x.get("rating_count") or 0), reverse=True)
     for it in items:
         rid = it["id"]
         r_dir = os.path.join(site_dir, "r", rid)
