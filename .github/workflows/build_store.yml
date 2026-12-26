@@ -40,19 +40,19 @@ jobs:
         with:
           python-version: '3.12'
 
-      - name: Process approved routine submission (if triggered by label)
-        if: github.event_name == 'issues' && github.event.action == 'labeled' && github.event.label.name == 'approved'
+      - name: Process routine submission (auto-publish on [Submit] or approved label)
+        if: github.event_name == 'issues' && ((github.event.action == 'opened' && startsWith(github.event.issue.title, '[Submit] ')) || (github.event.action == 'labeled' && github.event.label.name == 'approved'))
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_REPOSITORY: ${{ github.repository }}
           ISSUE_NUMBER: ${{ github.event.issue.number }}
         run: |
           python3 scripts/build_store.py --approve-issue "$ISSUE_NUMBER"
-          if ! git diff --quiet routines/; then
+          if ! git diff --quiet routines/ || [ -n "$(git status --porcelain routines/)" ]; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add routines/
-            git commit -m "chore(store): publish approved routine from issue #${ISSUE_NUMBER}"
+            git add -A routines/
+            git commit -m "chore(store): publish routine from issue #${ISSUE_NUMBER}"
             git push
           fi
 
@@ -64,11 +64,27 @@ jobs:
           ISSUE_NUMBER: ${{ github.event.issue.number }}
         run: |
           python3 scripts/build_store.py --delete-issue "$ISSUE_NUMBER"
-          if ! git diff --quiet routines/; then
+          if ! git diff --quiet routines/ || [ -n "$(git status --porcelain routines/)" ]; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git add -A routines/
             git commit -m "chore(store): remove routine deleted by author (issue #${ISSUE_NUMBER})"
+            git push
+          fi
+
+      - name: Process author-verified routine category update
+        if: github.event_name == 'issues' && github.event.action == 'opened' && startsWith(github.event.issue.title, '[Category] ')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+        run: |
+          python3 scripts/build_store.py --category-issue "$ISSUE_NUMBER"
+          if ! git diff --quiet routines/ || [ -n "$(git status --porcelain routines/)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add -A routines/
+            git commit -m "chore(store): update routine category by author (issue #${ISSUE_NUMBER})"
             git push
           fi
 
