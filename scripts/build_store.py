@@ -989,6 +989,12 @@ def build_web_store_html():
         <a id="mGithubIssue" class="btn" href="#" target="_blank" rel="noopener">GitHub에서 별점·댓글 달기</a>
       </div>
 
+      <div id="mLinkedSection" style="display:none;border:1px solid var(--border);border-radius:8px;background:var(--bg);padding:12px">
+        <div id="mLinkedTitle" style="font-weight:600;font-size:13px;margin-bottom:8px">연관 예약작업 · 트리거</div>
+        <div id="mLinkedList" style="display:flex;flex-direction:column;gap:6px"></div>
+        <div style="font-size:11.5px;color:var(--text-muted);margin-top:8px">※ 앱 설치 시 안전을 위해 꺼짐(OFF) 상태로 함께 추가됩니다.</div>
+      </div>
+
       <div class="code-viewer">
         <div class="code-viewer-bar">
           <div>
@@ -1101,8 +1107,8 @@ function renderGrid(){
   g.innerHTML = list.map(it=>{
     const rating = it.rating_count>0 ? `<span class="star">★ ${Number(it.avg_rating).toFixed(1)}</span> (${it.rating_count})` : '별점 없음';
     const badges = [];
-    if(it.linked_task_count>0) badges.push(`<span class="pill">⏰ ${it.linked_task_count}</span>`);
-    if(it.linked_trigger_count>0) badges.push(`<span class="pill">⚡ ${it.linked_trigger_count}</span>`);
+    if(it.linked_task_count>0) badges.push(`<span class="pill">⏰ 예약 ${it.linked_task_count}</span>`);
+    if(it.linked_trigger_count>0) badges.push(`<span class="pill">⚡ 트리거 ${it.linked_trigger_count}</span>`);
     (it.risk_flags||[]).forEach(r=>badges.push(`<span class="pill pill-warn">⚠ ${esc(r)}</span>`));
     (it.tags||[]).slice(0,5).forEach(t=>badges.push(`<span class="pill">#${esc(t)}</span>`));
     const forkParentLabel = esc(it.forked_from_author||it.forked_from);
@@ -1190,6 +1196,10 @@ async function openDetail(id){
   document.getElementById('cvLines').textContent = '';
   document.getElementById('cvScroll').innerHTML = '<div style="padding:16px;color:var(--text-muted)">불러오는 중…</div>';
   document.getElementById('mComments').textContent = '불러오는 중…';
+  const mLinkedSection = document.getElementById('mLinkedSection');
+  const mLinkedList = document.getElementById('mLinkedList');
+  mLinkedSection.style.display = 'none';
+  mLinkedList.innerHTML = '';
   document.getElementById('modalBg').classList.add('open');
 
   try{
@@ -1197,6 +1207,36 @@ async function openDetail(id){
     const rJson = await rRes.json();
     currentCode = rJson.code||'';
     renderCodeViewer(currentCode || '// (코드 없음)', `${it.id}.js`);
+    const tasks = Array.isArray(rJson.scheduled_tasks) ? rJson.scheduled_tasks : [];
+    const trigs = Array.isArray(rJson.notification_triggers) ? rJson.notification_triggers : [];
+    if(tasks.length || trigs.length){
+      const rows = [];
+      const dayNames = ['','일','월','화','수','목','금','토'];
+      tasks.forEach(t=>{
+        const hh = String(t.hour??0).padStart(2,'0'), mm = String(t.minute??0).padStart(2,'0');
+        let sched = t.schedule_type||'daily';
+        if(sched==='daily') sched = `매일 ${hh}:${mm}`;
+        else if(sched==='weekly'){
+          const ds = (t.days_of_week||[]).map(d=>dayNames[d]||d).join(',');
+          sched = `매주(${ds}) ${hh}:${mm}`;
+        } else if(sched==='interval') sched = `${t.interval_minutes||60}분마다`;
+        else if(sched==='once') sched = '1회 예약';
+        rows.push(`<div style="padding:8px 10px;border:1px solid var(--border-subtle);border-radius:6px;background:var(--surface)"><div style="font-size:13px;font-weight:600;color:var(--text)">⏰ ${esc(t.name||'예약작업')}</div><div style="font-size:12px;color:var(--text-muted);margin-top:2px">${esc(sched)}</div></div>`);
+      });
+      trigs.forEach(tr=>{
+        const parts = [];
+        if(tr.trigger_type) parts.push(tr.trigger_type);
+        if(tr.package_name) parts.push(tr.package_name);
+        if(tr.config && tr.config.event) parts.push(tr.config.event);
+        if(tr.title) parts.push('제목:'+tr.title);
+        if(tr.text) parts.push('내용:'+tr.text);
+        const sub = tr.description || parts.join(' · ') || '트리거';
+        rows.push(`<div style="padding:8px 10px;border:1px solid var(--border-subtle);border-radius:6px;background:var(--surface)"><div style="font-size:13px;font-weight:600;color:var(--text)">⚡ ${esc(tr.name||'트리거')}</div><div style="font-size:12px;color:var(--text-muted);margin-top:2px">${esc(sub)}</div></div>`);
+      });
+      document.getElementById('mLinkedTitle').textContent = `연관 예약작업(${tasks.length}) · 트리거(${trigs.length})`;
+      mLinkedList.innerHTML = rows.join('');
+      mLinkedSection.style.display = 'block';
+    }
   }catch(e){
     document.getElementById('cvScroll').innerHTML = `<div style="padding:16px;color:#f85149">코드 로드 실패: ${esc(e)}</div>`;
   }
