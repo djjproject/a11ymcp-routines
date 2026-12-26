@@ -40,17 +40,30 @@ jobs:
         with:
           python-version: '3.12'
 
-      - name: Install Pillow & Korean fonts for OG thumbnails
+      - name: Cache Pillow venv & Korean fonts
+        id: cache-og
+        uses: actions/cache@v4
+        with:
+          path: |
+            /tmp/og-venv
+            ~/.local/share/fonts
+          key: og-deps-v1-${{ runner.os }}
+
+      - name: Install Pillow & Korean fonts (cache miss only)
+        if: steps.cache-og.outputs.cache-hit != 'true'
         run: |
-          pip install --quiet pillow
-          sudo apt-get update -qq && sudo apt-get install -y -qq fonts-nanum >/dev/null
+          python3 -m venv /tmp/og-venv
+          /tmp/og-venv/bin/pip install --quiet --prefer-binary pillow
+          mkdir -p ~/.local/share/fonts
+          curl -fsSL -o ~/.local/share/fonts/NanumGothicBold.ttf https://raw.githubusercontent.com/google/fonts/main/ofl/nanumgothic/NanumGothic-Bold.ttf
+          curl -fsSL -o ~/.local/share/fonts/NanumGothic.ttf https://raw.githubusercontent.com/google/fonts/main/ofl/nanumgothic/NanumGothic-Regular.ttf
 
       - name: Process all pending store requests ([Submit] / [Delete] / [Category])
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_REPOSITORY: ${{ github.repository }}
         run: |
-          python3 scripts/build_store.py --process-pending
+          /tmp/og-venv/bin/python scripts/build_store.py --process-pending
           if ! git diff --quiet routines/ || [ -n "$(git status --porcelain routines/)" ]; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -65,7 +78,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_REPOSITORY: ${{ github.repository }}
         run: |
-          python3 scripts/build_store.py --build-site site
+          /tmp/og-venv/bin/python scripts/build_store.py --build-site site
 
       - name: Setup Pages
         uses: actions/configure-pages@v5

@@ -362,6 +362,7 @@ def render_og_card(out_png_path, item):
 
     def load_font(size, bold=True):
         candidates = [
+            os.path.expanduser("~/.local/share/fonts/NanumGothicBold.ttf" if bold else "~/.local/share/fonts/NanumGothic.ttf"),
             "/usr/share/fonts/truetype/nanum/NanumSquareB.ttf" if bold else "/usr/share/fonts/truetype/nanum/NanumSquareR.ttf",
             "/usr/share/fonts/truetype/nanum/NanumBarunGothicBold.ttf" if bold else "/usr/share/fonts/truetype/nanum/NanumBarunGothic.ttf",
             "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf" if bold else "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
@@ -456,7 +457,8 @@ def render_store_hero_og(src_hero_path, out_png_path):
 
         # Sleek frosted pill badge at bottom-right: "✦ Routine Store"
         font = None
-        for p in ("/usr/share/fonts/truetype/nanum/NanumSquareB.ttf",
+        for p in (os.path.expanduser("~/.local/share/fonts/NanumGothicBold.ttf"),
+                  "/usr/share/fonts/truetype/nanum/NanumSquareB.ttf",
                   "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"):
             if os.path.exists(p):
                 try:
