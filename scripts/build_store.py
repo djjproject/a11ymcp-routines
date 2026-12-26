@@ -96,19 +96,24 @@ def approve_submission_issue(issue_number):
     os.makedirs(ROUTINES_DIR, exist_ok=True)
     out_path = os.path.join(ROUTINES_DIR, f"{rid}.json")
     prev_ver = 0
+    prev_author = ""
     if os.path.exists(out_path):
         try:
             with open(out_path, "r", encoding="utf-8") as f:
-                prev_ver = int(json.load(f).get("store_version", 1))
+                prev_obj = json.load(f)
+                prev_ver = int(prev_obj.get("store_version", 1))
+                prev_author = (prev_obj.get("author") or "").strip()
         except Exception:
             prev_ver = 1
 
+    # Always trust GitHub-authenticated issue author to prevent author spoofing
+    verified_author = prev_author if prev_author else author
     now_iso = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     normalized = {
         "id": rid,
         "name": name,
         "description": (obj.get("description") or "").strip(),
-        "author": (obj.get("author") or author).strip(),
+        "author": verified_author,
         "category": (obj.get("category") or "general").strip(),
         "target_package": (obj.get("target_package") or "").strip(),
         "display_mode": (obj.get("display_mode") or "default").strip(),
@@ -124,6 +129,53 @@ def approve_submission_issue(issue_number):
 
     gh_api("POST", f"/repos/{REPO}/issues/{issue_number}/comments", {
         "body": f"승인되어 스토어 카탈로그(`routines/{rid}.json`, v{normalized['store_version']})에 등록되었습니다!"
+    })
+    gh_api("PATCH", f"/repos/{REPO}/issues/{issue_number}", {"state": "closed"})
+
+
+def process_delete_issue(issue_number):
+    issue = gh_api("GET", f"/repos/{REPO}/issues/{issue_number}")
+    title = (issue.get("title") or "").strip()
+    requester = ((issue.get("user") or {}).get("login") or "").strip()
+    m = re.match(r"^\[Delete\]\s+([a-zA-Z0-9_-]+)", title)
+    if not m:
+        print(f"Issue #{issue_number} is not a valid [Delete] request.")
+        return
+    rid = sanitize_id(m.group(1))
+    out_path = os.path.join(ROUTINES_DIR, f"{rid}.json")
+    if not os.path.exists(out_path):
+        gh_api("POST", f"/repos/{REPO}/issues/{issue_number}/comments", {
+            "body": f"이미 삭제되었거나 존재하지 않는 루틴입니다 (`{rid}`)."
+        })
+        gh_api("PATCH", f"/repos/{REPO}/issues/{issue_number}", {"state": "closed"})
+        return
+
+    with open(out_path, "r", encoding="utf-8") as f:
+        existing = json.load(f)
+    existing_author = (existing.get("author") or "").strip()
+    repo_owner = REPO.split("/")[0].strip().lower() if "/" in REPO else ""
+
+    if not requester or (requester.lower() != existing_author.lower() and requester.lower() != repo_owner):
+        gh_api("POST", f"/repos/{REPO}/issues/{issue_number}/comments", {
+            "body": f"거부됨: 작성자(`@{existing_author}`) 본인만 이 루틴을 삭제할 수 있습니다. (요청자: `@{requester}`)"
+        })
+        gh_api("PATCH", f"/repos/{REPO}/issues/{issue_number}", {"state": "closed"})
+        return
+
+    os.remove(out_path)
+    issues_by_rid = load_discussion_issues()
+    disc = issues_by_rid.get(rid)
+    if disc and disc.get("number"):
+        try:
+            gh_api("POST", f"/repos/{REPO}/issues/{disc['number']}/comments", {
+                "body": f"작성자(`@{requester}`) 요청으로 스토어에서 삭제되어 토론 스레드를 종료합니다."
+            })
+            gh_api("PATCH", f"/repos/{REPO}/issues/{disc['number']}", {"state": "closed"})
+        except Exception as e:
+            print(f"Warn: failed to close discussion issue: {e}")
+
+    gh_api("POST", f"/repos/{REPO}/issues/{issue_number}/comments", {
+        "body": f"작성자(`@{requester}`) 본인 확인 완료 — `routines/{rid}.json`이 스토어에서 삭제되었습니다."
     })
     gh_api("PATCH", f"/repos/{REPO}/issues/{issue_number}", {"state": "closed"})
 
@@ -295,10 +347,13 @@ def build_site(site_dir):
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--approve-issue", type=int, default=0)
+    p.add_argument("--delete-issue", type=int, default=0)
     p.add_argument("--build-site", default="")
     args = p.parse_args()
     if args.approve_issue > 0:
         approve_submission_issue(args.approve_issue)
+    if args.delete_issue > 0:
+        process_delete_issue(args.delete_issue)
     if args.build_site:
         build_site(args.build_site)
 
