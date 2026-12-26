@@ -19,6 +19,7 @@ import urllib.request
 REPO = os.environ.get("GITHUB_REPOSITORY", "djjproject/a11ymcp-routines")
 TOKEN = os.environ.get("GH_TOKEN", "")
 ROUTINES_DIR = "routines"
+ASSETS_DIR = "assets"
 
 TOOL_CALL_RE = re.compile(r"""call\s*\(\s*['"]([a-zA-Z0-9_]+)['"]""")
 RATING_TAG_RE = re.compile(r"""\[rating\s*:\s*([1-5])\]""", re.IGNORECASE)
