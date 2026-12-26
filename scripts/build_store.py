@@ -558,13 +558,57 @@ window.addEventListener('DOMContentLoaded',function(){{
     print(f"Built Routine Store catalog with {len(items)} routine(s) in {site_dir}/")
 
 
+def process_all_pending_issues():
+    if not TOKEN:
+        return
+    page = 1
+    pending = []
+    while True:
+        batch = gh_api("GET", f"/repos/{REPO}/issues?state=open&per_page=100&page={page}")
+        if not batch:
+            break
+        for it in batch:
+            if it.get("pull_request"):
+                continue
+            title = (it.get("title") or "").strip()
+            labels = {l.get("name", "") for l in (it.get("labels") or [])}
+            num = it.get("number")
+            if not num:
+                continue
+            if title.startswith("[Submit] ") or "approved" in labels:
+                pending.append(("submit", num))
+            elif title.startswith("[Delete] "):
+                pending.append(("delete", num))
+            elif title.startswith("[Category] "):
+                pending.append(("category", num))
+        if len(batch) < 100:
+            break
+        page += 1
+
+    # Process oldest first so sequential updates/deletes apply in chronological order
+    pending.sort(key=lambda x: x[1])
+    for kind, num in pending:
+        try:
+            if kind == "submit":
+                approve_submission_issue(num)
+            elif kind == "delete":
+                process_delete_issue(num)
+            elif kind == "category":
+                process_category_issue(num)
+        except Exception as e:
+            print(f"Warn: failed to process {kind} issue #{num}: {e}")
+
+
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--approve-issue", type=int, default=0)
     p.add_argument("--delete-issue", type=int, default=0)
     p.add_argument("--category-issue", type=int, default=0)
+    p.add_argument("--process-pending", action="store_true")
     p.add_argument("--build-site", default="")
     args = p.parse_args()
+    if args.process_pending:
+        process_all_pending_issues()
     if args.approve_issue > 0:
         approve_submission_issue(args.approve_issue)
     if args.delete_issue > 0:
