@@ -6,12 +6,11 @@ A11yMCP 앱의 **루틴 스토어** 백엔드 저장소입니다.
 ## 초기 설정 (1회)
 1. GitHub 저장소 **Settings → Pages → Source**에서 **GitHub Actions**를 선택합니다.
 2. **Actions** 탭에서 `Build & Deploy Routine Store` 워크플로를 1회 수동 실행(`Run workflow`)하면 `https://djjproject.github.io/a11ymcp-routines/index.json`이 생성됩니다.
-3. 앱 내 원클릭 로그인(댓글·별점·공유)을 위해 GitHub **Settings → Developer settings → OAuth Apps → New OAuth App**에서:
+3. 앱 내 원클릭 리다이렉트 로그인(댓글·별점·공유)을 위해 GitHub **Settings → Developer settings → OAuth Apps → New OAuth App**에서:
    - **Application name**: `A11yMCP Routine Store`
    - **Homepage URL**: `https://djjproject.github.io/a11ymcp/`
-   - **Authorization callback URL**: `https://djjproject.github.io/a11ymcp/`
-   - **Enable Device Flow** 체크
-   - 발급된 **Client ID**를 A11yMCP 앱(또는 `RoutineStoreHelper.GITHUB_OAUTH_CLIENT_ID`)에 입력합니다. (Client Secret은 사용하지 않습니다.)
+   - **Authorization callback URL**: `a11ymcp://oauth/callback`
+   - 발급된 **Client ID**와 **Client Secret**(또는 토큰 교환 프록시 URL)을 `RoutineStoreHelper.java`에 내장하면, 사용자가 앱에서 **GitHub 로그인** 버튼 한 번으로 브라우저 승인 → 자동 앱 복귀 로그인을 할 수 있습니다.
 
 ## 루틴 승인 흐름
 1. 사용자가 앱의 **스토어에 공유** 또는 GitHub Issue로 루틴을 제출하면 `routine-submission` 라벨이 붙습니다.
