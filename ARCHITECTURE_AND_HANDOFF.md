@@ -32,9 +32,9 @@ GitHub 정책상 비-콜라보레이터(일반 사용자)가 `POST /issues` 시 
 
 | 이슈 제목 형식 | 트리거 | 처리 내용 (`build_store.py`) | 권한 검증 |
 |---|---|---|---|
-| `[Submit] <루틴명>` | `issues.opened` (또는 `approved` 라벨) | 본문 ` ```json ... ``` ` 파싱 → `routines/<id>.json` 생성/업데이트 (`store_version` 자동 `+1`) → 이슈 코멘트 후 자동 `closed` | `author`는 JSON 값을 신뢰하지 않고 GitHub 인증 `issue.user.login`으로 강제 설정(업데이트 시 원작성자 유지) |
-| `[Delete] <id>` | `issues.opened` | `routines/<id>.json` 삭제 + `[Store] <id>` 토론 이슈 종료 + 요청 이슈 `closed` | **`issue.user.login == routine.author` 또는 저장소 소유자(`djjproject`)**만 통과, 불일치 시 자동 거부 |
-| `[Category] <id> <cat>` | `issues.opened` | `routines/<id>.json`의 `category` 필드만 갱신 (`store_version` 유지) + 요청 이슈 `closed` | **`issue.user.login == routine.author` 또는 저장소 소유자(`djjproject`)**만 통과, 불일치 시 자동 거부 |
+| `[Submit] <루틴명>` | `issues.opened` (`--process-pending` 일괄 처리) | 본문 ` ```json ... ``` ` 파싱 → `routines/<id>.json` 생성/업데이트 (`store_version` 자동 `+1`, 선택적 `scheduled_tasks`/`notification_triggers` 포함) → 이슈 코멘트 후 자동 `closed` | `author`는 JSON 값을 신뢰하지 않고 GitHub 인증 `issue.user.login`으로 강제 설정(업데이트 시 원작성자 유지) |
+| `[Delete] <id>` | `issues.opened` (`--process-pending` 일괄 처리) | `routines/<id>.json` 삭제 + `[Store] <id>` 토론 이슈 종료 + 요청 이슈 `closed` | **`issue.user.login == routine.author` 또는 저장소 소유자(`djjproject`)**만 통과, 불일치 시 자동 거부 |
+| `[Category] <id> <cat>` | `issues.opened` (`--process-pending` 일괄 처리) | `routines/<id>.json`의 `category` 필드만 갱신 (`store_version` 유지) + 요청 이슈 `closed` | **`issue.user.login == routine.author` 또는 저장소 소유자(`djjproject`)**만 통과, 불일치 시 자동 거부 |
 | `[Store] <id> — <이름>` | 자동 생성 (`routine-discussion` 라벨) | 루틴별 별점·댓글 전용 스레드. 댓글 내 `[rating:1]`~`[rating:5]` 태그를 사용자별 최신 1건 기준으로 집계 | 모든 GitHub 로그인 사용자가 댓글/별점 작성 가능 |
 
 ---
