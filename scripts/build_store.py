@@ -99,12 +99,16 @@ def approve_submission_issue(issue_number):
     out_path = os.path.join(ROUTINES_DIR, f"{rid}.json")
     prev_ver = 0
     prev_author = ""
+    prev_forked_from = ""
+    prev_forked_from_author = ""
     if os.path.exists(out_path):
         try:
             with open(out_path, "r", encoding="utf-8") as f:
                 prev_obj = json.load(f)
                 prev_ver = int(prev_obj.get("store_version", 1))
                 prev_author = (prev_obj.get("author") or "").strip()
+                prev_forked_from = (prev_obj.get("forked_from") or "").strip()
+                prev_forked_from_author = (prev_obj.get("forked_from_author") or "").strip()
         except Exception:
             prev_ver = 1
 
@@ -115,6 +119,8 @@ def approve_submission_issue(issue_number):
         out_path = os.path.join(ROUTINES_DIR, f"{rid}.json")
         prev_ver = 0
         prev_author = ""
+        prev_forked_from = ""
+        prev_forked_from_author = ""
 
     # Always trust GitHub-authenticated issue author to prevent author spoofing
     verified_author = prev_author if prev_author else author
@@ -137,10 +143,12 @@ def approve_submission_issue(issue_number):
         normalized["scheduled_tasks"] = obj["scheduled_tasks"][:20]
     if isinstance(obj.get("notification_triggers"), list) and obj.get("notification_triggers"):
         normalized["notification_triggers"] = obj["notification_triggers"][:20]
-    if (obj.get("forked_from") or "").strip():
-        normalized["forked_from"] = sanitize_id(obj.get("forked_from"))
-    if (obj.get("forked_from_author") or "").strip():
-        normalized["forked_from_author"] = (obj.get("forked_from_author") or "").strip()
+    forked_from_val = sanitize_id(obj.get("forked_from")) if (obj.get("forked_from") or "").strip() else prev_forked_from
+    forked_from_author_val = (obj.get("forked_from_author") or "").strip() or prev_forked_from_author
+    if forked_from_val:
+        normalized["forked_from"] = forked_from_val
+    if forked_from_author_val:
+        normalized["forked_from_author"] = forked_from_author_val
     with open(out_path, "w", encoding="utf-8") as f:
         json.dump(normalized, f, ensure_ascii=False, indent=2)
         f.write("\n")
