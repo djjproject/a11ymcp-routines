@@ -674,6 +674,13 @@ h1{{font-size:19px;margin:0 0 8px}}
 </style>
 <script>
 window.addEventListener('DOMContentLoaded',function(){{
+  var isEn = !((navigator.language||'').toLowerCase().startsWith('ko'));
+  if(isEn){{
+    document.getElementById('bOpen').textContent='Open in A11yMCP App';
+    document.getElementById('bFallback').textContent='Tap here if app did not open (Android)';
+    document.getElementById('bApk').textContent='Download Latest A11yMCP APK';
+    document.getElementById('bWeb').textContent='View Code & Details in Web Store';
+  }}
   var isAndroid=/Android/i.test(navigator.userAgent||'');
   if(isAndroid){{ window.location.href={json.dumps(deep_link)}; }}
 }});
@@ -683,10 +690,10 @@ window.addEventListener('DOMContentLoaded',function(){{
   <h1>{esc_name}</h1>
   <div class="meta">@{esc_author} · v{it['store_version']} · A11yMCP Routine Store</div>
   <div class="desc">{esc_desc}</div>
-  <a class="btn primary" href="{deep_link}">A11yMCP 앱에서 열기</a>
-  <a class="btn secondary" href="{intent_link}">앱이 안 열리면 여기 클릭 (Android)</a>
-  <a class="btn secondary" href="https://github.com/djjproject/a11ymcp/releases/latest">A11yMCP 최신 APK 다운로드</a>
-  <a class="btn secondary" href="../../?r={rid}">웹 루틴 스토어에서 상세 · 코드 보기</a>
+  <a id="bOpen" class="btn primary" href="{deep_link}">A11yMCP 앱에서 열기</a>
+  <a id="bFallback" class="btn secondary" href="{intent_link}">앱이 안 열리면 여기 클릭 (Android)</a>
+  <a id="bApk" class="btn secondary" href="https://github.com/djjproject/a11ymcp/releases/latest">A11yMCP 최신 APK 다운로드</a>
+  <a id="bWeb" class="btn secondary" href="../../?r={rid}">웹 루틴 스토어에서 상세 · 코드 보기</a>
 </div>
 </body></html>
 """
@@ -995,9 +1002,10 @@ def build_web_store_html():
         <span class="sub">Routine Store</span>
       </a>
       <div class="nav-actions">
-        <a class="btn hide-mobile" href="https://djjproject.github.io/a11ymcp/" target="_blank" rel="noopener">설치 가이드</a>
-        <a class="btn btn-primary" href="https://github.com/djjproject/a11ymcp/releases/latest" target="_blank" rel="noopener">APK 다운로드</a>
+        <a id="navGuide" class="btn hide-mobile" href="https://djjproject.github.io/a11ymcp/" target="_blank" rel="noopener">설치 가이드</a>
+        <a id="navApk" class="btn btn-primary" href="https://github.com/djjproject/a11ymcp/releases/latest" target="_blank" rel="noopener">APK 다운로드</a>
         <a class="btn" href="https://github.com/djjproject/a11ymcp-routines" target="_blank" rel="noopener"><svg width="15" height="15" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.118-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"/></svg><span>GitHub</span></a>
+        <button id="langToggle" type="button" class="btn" style="font-weight:600;min-width:48px" onclick="toggleLang()">EN</button>
       </div>
     </div>
   </header>
@@ -1008,8 +1016,8 @@ def build_web_store_html():
         <h1>A11yMCP Routine Store</h1>
         <p id="subtitle">커뮤니티 자동화 루틴 카탈로그를 불러오는 중…</p>
         <div class="banner-links">
-          <a class="btn" href="https://github.com/djjproject/a11ymcp" target="_blank" rel="noopener">A11yMCP 프로젝트</a>
-          <a class="btn" href="https://github.com/djjproject/a11ymcp/blob/master/docs/ROUTINES.md" target="_blank" rel="noopener">루틴 작성 문서</a>
+          <a id="linkProj" class="btn" href="https://github.com/djjproject/a11ymcp" target="_blank" rel="noopener">A11yMCP 프로젝트</a>
+          <a id="linkDocs" class="btn" href="https://github.com/djjproject/a11ymcp/blob/master/docs/ROUTINES.md" target="_blank" rel="noopener">루틴 작성 문서</a>
         </div>
       </div>
       <img class="banner-thumb" src="og-store.png" alt="A11yMCP Routine Store" />
@@ -1061,7 +1069,7 @@ def build_web_store_html():
       <div id="mLinkedSection" style="display:none;border:1px solid var(--border);border-radius:8px;background:var(--bg);padding:12px">
         <div id="mLinkedTitle" style="font-weight:600;font-size:13px;margin-bottom:8px">연관 예약작업 · 트리거</div>
         <div id="mLinkedList" style="display:flex;flex-direction:column;gap:6px"></div>
-        <div style="font-size:11.5px;color:var(--text-muted);margin-top:8px">※ 앱 설치 시 안전을 위해 꺼짐(OFF) 상태로 함께 추가됩니다.</div>
+        <div id="mLinkedNote" style="font-size:11.5px;color:var(--text-muted);margin-top:8px">※ 앱 설치 시 안전을 위해 꺼짐(OFF) 상태로 함께 추가됩니다.</div>
       </div>
 
       <div class="code-viewer">
@@ -1087,7 +1095,7 @@ def build_web_store_html():
       </div>
 
       <div style="border-top:1px solid var(--border-subtle);padding-top:12px">
-        <div style="font-weight:600;font-size:13.5px;margin-bottom:4px">별점 및 댓글</div>
+        <div id="mCommentsTitle" style="font-weight:600;font-size:13.5px;margin-bottom:4px">별점 및 댓글</div>
         <div id="mComments" class="meta">불러오는 중…</div>
       </div>
     </div>
@@ -1099,12 +1107,12 @@ def build_web_store_html():
       <div style="display:flex;justify-content:center">
         <img src="logo.svg" alt="A11yMCP" style="width:40px;height:40px;border-radius:10px" />
       </div>
-      <h2 style="margin:0;font-size:17px">A11yMCP 앱이 필요합니다</h2>
+      <h2 id="needAppTitle" style="margin:0;font-size:17px">A11yMCP 앱이 필요합니다</h2>
       <p id="needAppMsg" style="margin:0;color:var(--text-muted);font-size:13.5px"></p>
       <div style="display:flex;flex-direction:column;gap:8px;margin-top:4px">
-        <a class="btn btn-primary" style="height:38px" href="https://github.com/djjproject/a11ymcp" target="_blank" rel="noopener">A11yMCP GitHub로 이동</a>
-        <a class="btn" style="height:38px" href="https://github.com/djjproject/a11ymcp/releases/latest" target="_blank" rel="noopener">최신 APK 다운로드</a>
-        <button type="button" class="btn btn-ghost" onclick="closeNeedApp()">닫기</button>
+        <a id="needAppGh" class="btn btn-primary" style="height:38px" href="https://github.com/djjproject/a11ymcp" target="_blank" rel="noopener">A11yMCP GitHub로 이동</a>
+        <a id="needAppApk" class="btn" style="height:38px" href="https://github.com/djjproject/a11ymcp/releases/latest" target="_blank" rel="noopener">최신 APK 다운로드</a>
+        <button id="needAppClose" type="button" class="btn btn-ghost" onclick="closeNeedApp()">닫기</button>
       </div>
     </div>
   </div>
@@ -1112,15 +1120,104 @@ def build_web_store_html():
   <div id="toast" class="toast"></div>
 
 <script>
-const CATS = [
-  ['all','전체'], ['general','기타'], ['finance','금융·결제'], ['shopping','쇼핑·혜택'],
-  ['voucher','상품권·쿠폰'], ['utility','도구·유틸'], ['notification','알림·소통'],
-  ['system','시스템·보안'], ['tutorial','예제·튜토리얼']
-];
-const CAT_MAP = Object.fromEntries(CATS);
+const I18N = {
+  ko: {
+    cats: {
+      all:'전체', general:'기타', finance:'금융·결제', shopping:'쇼핑·혜택',
+      voucher:'상품권·쿠폰', utility:'도구·유틸', notification:'알림·소통',
+      system:'시스템·보안', tutorial:'예제·튜토리얼'
+    },
+    navGuide:'설치 가이드', navGuideUrl:'https://djjproject.github.io/a11ymcp/',
+    navApk:'APK 다운로드', linkProj:'A11yMCP 프로젝트', linkDocs:'루틴 작성 문서',
+    searchPh:'루틴 이름, 설명, 태그, 작성자 검색…',
+    subtitle:(n)=>`등록된 커뮤니티 루틴 ${n}개 · 구문 강조 코드 뷰어 확인 후 앱으로 바로 설치`,
+    loadingCatalog:'커뮤니티 자동화 루틴 카탈로그를 불러오는 중…',
+    empty:'조건에 맞는 루틴이 없습니다.',
+    noRating:'별점 없음', noDesc:'설명 없음',
+    schedBadge:(n)=>`⏰ 예약 ${n}`, trigBadge:(n)=>`⚡ 트리거 ${n}`,
+    forkedFrom:(a)=>`🍴 @${a} 에서 포크됨`,
+    forkedFromDetail:(a)=>`🍴 @${a} 에서 포크됨 (보기)`,
+    forkRootSuffix:(a)=>` (원본 @${a})`,
+    forkRootBtn:(a)=>`← 원본 @${a} 보기`,
+    forksTitle:(n)=>`🍴 이 루틴에서 포크된 버전 (${n})`,
+    btnInstall:'앱에서 설치', btnDetail:'코드 · 상세',
+    btnShare:'링크 복사', btnGithubIssue:'GitHub에서 별점·댓글 달기',
+    btnWrap:'줄바꿈', btnFull:'전체화면', btnCollapse:'축소', btnCopy:'복사',
+    usedTools:'사용 도구: ',
+    riskWarn:(r)=>`⚠ 민감 기능 포함 (${r}). 설치 전 코드를 확인하세요.`,
+    linkedTitle:(t,tr)=>`연관 예약작업(${t}) · 트리거(${tr})`,
+    linkedNote:'※ 앱 설치 시 안전을 위해 꺼짐(OFF) 상태로 함께 추가됩니다.',
+    schedDefault:'예약작업', trigDefault:'트리거',
+    days:['','일','월','화','수','목','금','토'],
+    schedDaily:(hm)=>`매일 ${hm}`, schedWeekly:(ds,hm)=>`매주(${ds}) ${hm}`,
+    schedInterval:(m)=>`${m}분마다`, schedOnce:'1회 예약',
+    titleLbl:'제목:', textLbl:'내용:',
+    commentsTitle:'별점 및 댓글', loading:'불러오는 중…', noComments:'아직 댓글이 없습니다.',
+    noCode:'// (코드 없음)', codeErr:(e)=>`코드 로드 실패: ${e}`,
+    notFound:'루틴을 찾을 수 없습니다.',
+    copiedLink:'공유 링크를 복사했습니다.', copiedCode:'코드를 복사했습니다.',
+    needAppTitle:'A11yMCP 앱이 필요합니다',
+    needAppMsg:(name)=>`'${name||'이 루틴'}'을(를) 설치하려면 안드로이드 기기에 A11yMCP 앱이 설치되어 있어야 합니다.`,
+    needAppGh:'A11yMCP GitHub로 이동', needAppApk:'최신 APK 다운로드', btnClose:'닫기',
+    loadFail:(e)=>`스토어 로드 실패: ${e}`,
+    toggleLabel:'EN'
+  },
+  en: {
+    cats: {
+      all:'All', general:'Other', finance:'Finance & Pay', shopping:'Shopping & Perks',
+      voucher:'Vouchers & Coupons', utility:'Tools & Utility', notification:'Notify & Social',
+      system:'System & Security', tutorial:'Examples & Tutorials'
+    },
+    navGuide:'Setup Guide', navGuideUrl:'https://djjproject.github.io/a11ymcp/en/',
+    navApk:'Download APK', linkProj:'A11yMCP Project', linkDocs:'Routine Guide',
+    searchPh:'Search routines by name, description, tag, or author…',
+    subtitle:(n)=>`${n} community routines · Inspect syntax-highlighted code and install directly into A11yMCP`,
+    loadingCatalog:'Loading community routine catalog…',
+    empty:'No routines match your search.',
+    noRating:'No ratings', noDesc:'No description',
+    schedBadge:(n)=>`⏰ Schedule ${n}`, trigBadge:(n)=>`⚡ Trigger ${n}`,
+    forkedFrom:(a)=>`🍴 Forked from @${a}`,
+    forkedFromDetail:(a)=>`🍴 Forked from @${a} (View)`,
+    forkRootSuffix:(a)=>` (original @${a})`,
+    forkRootBtn:(a)=>`← View original @${a}`,
+    forksTitle:(n)=>`🍴 Forked versions (${n})`,
+    btnInstall:'Install in App', btnDetail:'Code · Details',
+    btnShare:'Copy Link', btnGithubIssue:'Rate & Comment on GitHub',
+    btnWrap:'Wrap', btnFull:'Fullscreen', btnCollapse:'Exit', btnCopy:'Copy',
+    usedTools:'Tools used: ',
+    riskWarn:(r)=>`⚠ Sensitive capabilities (${r}). Review code before installing.`,
+    linkedTitle:(t,tr)=>`Linked Schedules (${t}) · Triggers (${tr})`,
+    linkedNote:'* Installed OFF by default for safety.',
+    schedDefault:'Scheduled Task', trigDefault:'Trigger',
+    days:['','Sun','Mon','Tue','Wed','Thu','Fri','Sat'],
+    schedDaily:(hm)=>`Daily ${hm}`, schedWeekly:(ds,hm)=>`Weekly (${ds}) ${hm}`,
+    schedInterval:(m)=>`Every ${m} min`, schedOnce:'One-time',
+    titleLbl:'Title:', textLbl:'Text:',
+    commentsTitle:'Ratings & Comments', loading:'Loading…', noComments:'No comments yet.',
+    noCode:'// (no code)', codeErr:(e)=>`Failed to load code: ${e}`,
+    notFound:'Routine not found.',
+    copiedLink:'Share link copied.', copiedCode:'Code copied.',
+    needAppTitle:'A11yMCP App Required',
+    needAppMsg:(name)=>`To install '${name||'this routine'}', please install the A11yMCP app on your Android device.`,
+    needAppGh:'Open A11yMCP on GitHub', needAppApk:'Download Latest APK', btnClose:'Close',
+    loadFail:(e)=>`Failed to load store: ${e}`,
+    toggleLabel:'한국어'
+  }
+};
+const CAT_KEYS = ['all','general','finance','shopping','voucher','utility','notification','system','tutorial'];
+function detectInitialLang(){
+  const qp = new URLSearchParams(location.search).get('lang');
+  if(qp==='en' || qp==='ko') return qp;
+  const saved = localStorage.getItem('a11y_store_lang');
+  if(saved==='en' || saved==='ko') return saved;
+  return (navigator.language||'').toLowerCase().startsWith('ko') ? 'ko' : 'en';
+}
+let lang = detectInitialLang();
+const T = ()=>I18N[lang];
 let allItems = [];
 let activeCat = 'all';
 let currentCode = '';
+let currentOpenId = '';
 
 function esc(s){return String(s||'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]))}
 function toast(msg){
@@ -1129,12 +1226,50 @@ function toast(msg){
   clearTimeout(window._tt);
   window._tt=setTimeout(()=>t.style.display='none',2200);
 }
-function normCat(c){return (c && c!=='none' && CAT_MAP[c]) ? c : 'general'}
+function normCat(c){return (c && c!=='none' && I18N.ko.cats[c]) ? c : 'general'}
+function catLabel(c){return T().cats[normCat(c)] || T().cats.general}
+
+function applyStaticI18n(){
+  const t = T();
+  document.documentElement.lang = lang;
+  const g = document.getElementById('navGuide');
+  if(g){ g.textContent = t.navGuide; g.href = t.navGuideUrl; }
+  document.getElementById('navApk').textContent = t.navApk;
+  document.getElementById('langToggle').textContent = t.toggleLabel;
+  document.getElementById('linkProj').textContent = t.linkProj;
+  document.getElementById('linkDocs').textContent = t.linkDocs;
+  document.getElementById('search').placeholder = t.searchPh;
+  if(allItems.length) document.getElementById('subtitle').textContent = t.subtitle(allItems.length);
+  document.getElementById('mShareBtn').textContent = t.btnShare;
+  document.getElementById('mOpenApp').textContent = t.btnInstall;
+  document.getElementById('mGithubIssue').textContent = t.btnGithubIssue;
+  document.getElementById('mLinkedNote').textContent = t.linkedNote;
+  document.getElementById('cvWrapBtn').textContent = t.btnWrap;
+  const isFs = document.getElementById('modalBox').classList.contains('fullscreen');
+  document.getElementById('cvFullBtn').textContent = isFs ? t.btnCollapse : t.btnFull;
+  document.getElementById('mCopyCode').textContent = t.btnCopy;
+  document.getElementById('mCommentsTitle').textContent = t.commentsTitle;
+  document.getElementById('needAppTitle').textContent = t.needAppTitle;
+  document.getElementById('needAppGh').textContent = t.needAppGh;
+  document.getElementById('needAppApk').textContent = t.needAppApk;
+  document.getElementById('needAppClose').textContent = t.btnClose;
+}
+function toggleLang(){
+  lang = (lang === 'ko') ? 'en' : 'ko';
+  localStorage.setItem('a11y_store_lang', lang);
+  applyStaticI18n();
+  renderTabs();
+  renderGrid();
+  if(document.getElementById('modalBg').classList.contains('open') && currentOpenId){
+    openDetail(currentOpenId);
+  }
+}
 
 function renderTabs(){
-  document.getElementById('tabs').innerHTML = CATS.map(([k,label])=>{
+  const t = T();
+  document.getElementById('tabs').innerHTML = CAT_KEYS.map(k=>{
     const cnt = k==='all' ? allItems.length : allItems.filter(it=>normCat(it.category)===k).length;
-    return `<button type="button" class="tab ${activeCat===k?'active':''}" onclick="setCat('${k}')">${esc(label)}<span class="cnt">${cnt}</span></button>`;
+    return `<button type="button" class="tab ${activeCat===k?'active':''}" onclick="setCat('${k}')">${esc(t.cats[k])}<span class="cnt">${cnt}</span></button>`;
   }).join('');
 }
 function setCat(k){activeCat=k;renderTabs();renderGrid();}
@@ -1161,6 +1296,7 @@ function renderCodeViewer(code, fileName){
 }
 
 function renderGrid(){
+  const t = T();
   const q = document.getElementById('search').value.trim().toLowerCase();
   const list = allItems.filter(it=>{
     if(activeCat!=='all' && normCat(it.category)!==activeCat) return false;
@@ -1170,61 +1306,63 @@ function renderGrid(){
   });
   const g = document.getElementById('grid');
   if(!list.length){
-    g.innerHTML = '<div class="empty">조건에 맞는 루틴이 없습니다.</div>';
+    g.innerHTML = `<div class="empty">${esc(t.empty)}</div>`;
     return;
   }
   g.innerHTML = list.map(it=>{
-    const rating = it.rating_count>0 ? `<span class="star">★ ${Number(it.avg_rating).toFixed(1)}</span> (${it.rating_count})` : '별점 없음';
+    const rating = it.rating_count>0 ? `<span class="star">★ ${Number(it.avg_rating).toFixed(1)}</span> (${it.rating_count})` : esc(t.noRating);
     const badges = [];
-    if(it.linked_task_count>0) badges.push(`<span class="pill">⏰ 예약 ${it.linked_task_count}</span>`);
-    if(it.linked_trigger_count>0) badges.push(`<span class="pill">⚡ 트리거 ${it.linked_trigger_count}</span>`);
+    if(it.linked_task_count>0) badges.push(`<span class="pill">${esc(t.schedBadge(it.linked_task_count))}</span>`);
+    if(it.linked_trigger_count>0) badges.push(`<span class="pill">${esc(t.trigBadge(it.linked_trigger_count))}</span>`);
     (it.risk_flags||[]).forEach(r=>badges.push(`<span class="pill pill-warn">⚠ ${esc(r)}</span>`));
-    (it.tags||[]).slice(0,5).forEach(t=>badges.push(`<span class="pill">#${esc(t)}</span>`));
-    const forkParentLabel = esc(it.forked_from_author||it.forked_from);
+    (it.tags||[]).slice(0,5).forEach(tg=>badges.push(`<span class="pill">#${esc(tg)}</span>`));
+    const forkParentLabel = it.forked_from_author||it.forked_from;
     const forkRootSuffix = (it.fork_root_id && it.fork_root_id !== it.forked_from)
-      ? ` (원본 @${esc(it.fork_root_author||it.fork_root_id)})` : '';
+      ? t.forkRootSuffix(it.fork_root_author||it.fork_root_id) : '';
     const forkHtml = it.forked_from
-      ? `<button type="button" class="fork-link" onclick="openDetail('${esc(it.forked_from)}')">🍴 @${forkParentLabel} 에서 포크됨${forkRootSuffix}</button>` : '';
+      ? `<button type="button" class="fork-link" onclick="openDetail('${esc(it.forked_from)}')">${esc(t.forkedFrom(forkParentLabel) + forkRootSuffix)}</button>` : '';
     const forkMeta = (it.fork_count > 0) ? `<span>·</span><span>🍴 ${it.fork_count}</span>` : '';
     return `<article class="card">
       <div class="card-head">
         <h3 class="card-title">${esc(it.name)}</h3>
-        <span class="cat-tag">${esc(CAT_MAP[normCat(it.category)])}</span>
+        <span class="cat-tag">${esc(catLabel(it.category))}</span>
       </div>
       <div class="meta"><span>@${esc(it.author)}</span><span>·</span><span>v${it.store_version||1}</span><span>·</span><span>${rating}</span><span>·</span><span>💬 ${it.comment_count||0}</span>${forkMeta}</div>
       ${forkHtml}
-      <p class="desc">${esc(it.description||'설명 없음')}</p>
+      <p class="desc">${esc(it.description||t.noDesc)}</p>
       <div class="badges">${badges.join('')}</div>
       <div class="card-foot">
-        <button type="button" class="btn btn-primary" onclick="installInApp('${esc(it.id)}')">앱에서 설치</button>
-        <button type="button" class="btn" onclick="openDetail('${esc(it.id)}')">코드 · 상세</button>
+        <button type="button" class="btn btn-primary" onclick="installInApp('${esc(it.id)}')">${esc(t.btnInstall)}</button>
+        <button type="button" class="btn" onclick="openDetail('${esc(it.id)}')">${esc(t.btnDetail)}</button>
       </div>
     </article>`;
   }).join('');
 }
 
 async function openDetail(id){
+  const t = T();
   const it = allItems.find(x=>x.id===id);
-  if(!it){toast('루틴을 찾을 수 없습니다.');return;}
+  if(!it){toast(t.notFound);return;}
+  currentOpenId = id;
   currentCode = '';
   const modalBox = document.getElementById('modalBox');
   modalBox.classList.remove('fullscreen');
   document.getElementById('modalBg').classList.remove('has-fullscreen');
-  document.getElementById('cvFullBtn').textContent = '전체화면';
+  document.getElementById('cvFullBtn').textContent = t.btnFull;
   modalBox.scrollTop = 0;
   document.getElementById('mTitle').textContent = it.name;
-  const rating = it.rating_count>0 ? `★ ${Number(it.avg_rating).toFixed(1)} (${it.rating_count})` : '별점 없음';
-  document.getElementById('mMeta').textContent = `@${it.author} · v${it.store_version||1} · ${CAT_MAP[normCat(it.category)]} · ${rating}`;
+  const rating = it.rating_count>0 ? `★ ${Number(it.avg_rating).toFixed(1)} (${it.rating_count})` : t.noRating;
+  document.getElementById('mMeta').textContent = `@${it.author} · v${it.store_version||1} · ${catLabel(it.category)} · ${rating}`;
   const mForkWrap = document.getElementById('mForkWrap');
   const mFork = document.getElementById('mFork');
   const mForkRoot = document.getElementById('mForkRoot');
   if(it.forked_from){
     mForkWrap.style.display='flex';
-    mFork.textContent = `🍴 @${it.forked_from_author||it.forked_from} 에서 포크됨 (보기)`;
+    mFork.textContent = t.forkedFromDetail(it.forked_from_author||it.forked_from);
     mFork.onclick = ()=>openDetail(it.forked_from);
     if(it.fork_root_id && it.fork_root_id !== it.forked_from){
       mForkRoot.style.display='inline-block';
-      mForkRoot.textContent = `← 원본 @${it.fork_root_author||it.fork_root_id} 보기`;
+      mForkRoot.textContent = t.forkRootBtn(it.fork_root_author||it.fork_root_id);
       mForkRoot.onclick = ()=>openDetail(it.fork_root_id);
     } else {
       mForkRoot.style.display='none';
@@ -1235,9 +1373,9 @@ async function openDetail(id){
   const mForksList = document.getElementById('mForksList');
   if(it.forks && it.forks.length > 0){
     mForksSection.style.display='block';
-    document.getElementById('mForksTitle').textContent = `🍴 이 루틴에서 포크된 버전 (${it.forks.length})`;
+    document.getElementById('mForksTitle').textContent = t.forksTitle(it.forks.length);
     mForksList.innerHTML = it.forks.map(fk=>{
-      const fr = fk.rating_count>0 ? `★ ${Number(fk.avg_rating).toFixed(1)} (${fk.rating_count})` : '별점 없음';
+      const fr = fk.rating_count>0 ? `★ ${Number(fk.avg_rating).toFixed(1)} (${fk.rating_count})` : t.noRating;
       return `<button type="button" class="btn" style="justify-content:space-between;width:100%;height:auto;padding:8px 12px;text-align:left" onclick="openDetail('${esc(fk.id)}')">
         <span style="font-weight:600;color:var(--text)">${esc(fk.name)}</span>
         <span style="font-size:12px;color:var(--text-muted)">@${esc(fk.author)} · v${fk.store_version||1} · ${fr}</span>
@@ -1248,9 +1386,9 @@ async function openDetail(id){
     mForksList.innerHTML = '';
   }
   document.getElementById('mDesc').textContent = it.description||'';
-  document.getElementById('mTools').textContent = (it.used_tools&&it.used_tools.length) ? ('사용 도구: '+it.used_tools.join(', ')) : '';
+  document.getElementById('mTools').textContent = (it.used_tools&&it.used_tools.length) ? (t.usedTools+it.used_tools.join(', ')) : '';
   document.getElementById('mWarn').innerHTML = (it.risk_flags&&it.risk_flags.length)
-    ? `<div class="pill pill-warn" style="padding:6px 10px;display:inline-block">⚠ 민감 기능 포함 (${esc(it.risk_flags.join(', '))}). 설치 전 코드를 확인하세요.</div>` : '';
+    ? `<div class="pill pill-warn" style="padding:6px 10px;display:inline-block">${esc(t.riskWarn(it.risk_flags.join(', ')))}</div>` : '';
   document.getElementById('mOpenApp').onclick = ()=>installInApp(it.id);
   document.getElementById('mGithubIssue').href = it.issue_number>0
     ? `https://github.com/djjproject/a11ymcp-routines/issues/${it.issue_number}`
@@ -1258,17 +1396,17 @@ async function openDetail(id){
   document.getElementById('mShareBtn').onclick = ()=>{
     const url = `https://djjproject.github.io/a11ymcp-routines/r/${it.id}/`;
     navigator.clipboard?.writeText(url);
-    toast('공유 링크를 복사했습니다.');
+    toast(T().copiedLink);
   };
   document.getElementById('mCopyCode').onclick = ()=>{
     if(!currentCode) return;
     navigator.clipboard?.writeText(currentCode);
-    toast('코드를 복사했습니다.');
+    toast(T().copiedCode);
   };
   document.getElementById('cvFile').textContent = `${it.id}.js`;
   document.getElementById('cvLines').textContent = '';
-  document.getElementById('cvScroll').innerHTML = '<div style="padding:16px;color:var(--text-muted)">불러오는 중…</div>';
-  document.getElementById('mComments').textContent = '불러오는 중…';
+  document.getElementById('cvScroll').innerHTML = `<div style="padding:16px;color:var(--text-muted)">${esc(t.loading)}</div>`;
+  document.getElementById('mComments').textContent = t.loading;
   const mLinkedSection = document.getElementById('mLinkedSection');
   const mLinkedList = document.getElementById('mLinkedList');
   mLinkedSection.style.display = 'none';
@@ -1280,39 +1418,39 @@ async function openDetail(id){
     const rRes = await fetch((it.routine_path||`routines/${it.id}.json`)+`?t=${Date.now()}`);
     const rJson = await rRes.json();
     currentCode = rJson.code||'';
-    renderCodeViewer(currentCode || '// (코드 없음)', `${it.id}.js`);
+    renderCodeViewer(currentCode || t.noCode, `${it.id}.js`);
     const tasks = Array.isArray(rJson.scheduled_tasks) ? rJson.scheduled_tasks : [];
     const trigs = Array.isArray(rJson.notification_triggers) ? rJson.notification_triggers : [];
     if(tasks.length || trigs.length){
       const rows = [];
-      const dayNames = ['','일','월','화','수','목','금','토'];
-      tasks.forEach(t=>{
-        const hh = String(t.hour??0).padStart(2,'0'), mm = String(t.minute??0).padStart(2,'0');
-        let sched = t.schedule_type||'daily';
-        if(sched==='daily') sched = `매일 ${hh}:${mm}`;
+      const dayNames = t.days;
+      tasks.forEach(tk=>{
+        const hh = String(tk.hour??0).padStart(2,'0'), mm = String(tk.minute??0).padStart(2,'0');
+        let sched = tk.schedule_type||'daily';
+        if(sched==='daily') sched = t.schedDaily(`${hh}:${mm}`);
         else if(sched==='weekly'){
-          const ds = (t.days_of_week||[]).map(d=>dayNames[d]||d).join(',');
-          sched = `매주(${ds}) ${hh}:${mm}`;
-        } else if(sched==='interval') sched = `${t.interval_minutes||60}분마다`;
-        else if(sched==='once') sched = '1회 예약';
-        rows.push(`<div style="padding:8px 10px;border:1px solid var(--border-subtle);border-radius:6px;background:var(--surface)"><div style="font-size:13px;font-weight:600;color:var(--text)">⏰ ${esc(t.name||'예약작업')}</div><div style="font-size:12px;color:var(--text-muted);margin-top:2px">${esc(sched)}</div></div>`);
+          const ds = (tk.days_of_week||[]).map(d=>dayNames[d]||d).join(',');
+          sched = t.schedWeekly(ds, `${hh}:${mm}`);
+        } else if(sched==='interval') sched = t.schedInterval(tk.interval_minutes||60);
+        else if(sched==='once') sched = t.schedOnce;
+        rows.push(`<div style="padding:8px 10px;border:1px solid var(--border-subtle);border-radius:6px;background:var(--surface)"><div style="font-size:13px;font-weight:600;color:var(--text)">⏰ ${esc(tk.name||t.schedDefault)}</div><div style="font-size:12px;color:var(--text-muted);margin-top:2px">${esc(sched)}</div></div>`);
       });
       trigs.forEach(tr=>{
         const parts = [];
         if(tr.trigger_type) parts.push(tr.trigger_type);
         if(tr.package_name) parts.push(tr.package_name);
         if(tr.config && tr.config.event) parts.push(tr.config.event);
-        if(tr.title) parts.push('제목:'+tr.title);
-        if(tr.text) parts.push('내용:'+tr.text);
-        const sub = tr.description || parts.join(' · ') || '트리거';
-        rows.push(`<div style="padding:8px 10px;border:1px solid var(--border-subtle);border-radius:6px;background:var(--surface)"><div style="font-size:13px;font-weight:600;color:var(--text)">⚡ ${esc(tr.name||'트리거')}</div><div style="font-size:12px;color:var(--text-muted);margin-top:2px">${esc(sub)}</div></div>`);
+        if(tr.title) parts.push(t.titleLbl+tr.title);
+        if(tr.text) parts.push(t.textLbl+tr.text);
+        const sub = tr.description || parts.join(' · ') || t.trigDefault;
+        rows.push(`<div style="padding:8px 10px;border:1px solid var(--border-subtle);border-radius:6px;background:var(--surface)"><div style="font-size:13px;font-weight:600;color:var(--text)">⚡ ${esc(tr.name||t.trigDefault)}</div><div style="font-size:12px;color:var(--text-muted);margin-top:2px">${esc(sub)}</div></div>`);
       });
-      document.getElementById('mLinkedTitle').textContent = `연관 예약작업(${tasks.length}) · 트리거(${trigs.length})`;
+      document.getElementById('mLinkedTitle').textContent = t.linkedTitle(tasks.length, trigs.length);
       mLinkedList.innerHTML = rows.join('');
       mLinkedSection.style.display = 'block';
     }
   }catch(e){
-    document.getElementById('cvScroll').innerHTML = `<div style="padding:16px;color:#f85149">코드 로드 실패: ${esc(e)}</div>`;
+    document.getElementById('cvScroll').innerHTML = `<div style="padding:16px;color:#f85149">${esc(t.codeErr(e))}</div>`;
   }
   try{
     const cRes = await fetch((it.comments_path||`comments/${it.id}.json`)+`?t=${Date.now()}`);
@@ -1320,9 +1458,9 @@ async function openDetail(id){
     const list = cJson.comments||[];
     document.getElementById('mComments').innerHTML = list.length
       ? list.map(c=>`<div class="comment"><div class="meta" style="margin-bottom:4px"><span>@${esc(c.author)}</span>${c.rating>0?`<span>·</span><span class="star">${'★'.repeat(c.rating)}</span>`:''}</div><div style="color:var(--text);font-size:13px">${esc(c.body||'')}</div></div>`).join('')
-      : '아직 댓글이 없습니다.';
+      : t.noComments;
   }catch(e){
-    document.getElementById('mComments').textContent = '아직 댓글이 없습니다.';
+    document.getElementById('mComments').textContent = t.noComments;
   }
 }
 
@@ -1343,12 +1481,13 @@ document.getElementById('cvFullBtn').onclick = ()=>{
   const box = document.getElementById('modalBox');
   const isFs = box.classList.toggle('fullscreen');
   document.getElementById('modalBg').classList.toggle('has-fullscreen', isFs);
-  document.getElementById('cvFullBtn').textContent = isFs ? '축소' : '전체화면';
+  document.getElementById('cvFullBtn').textContent = isFs ? T().btnCollapse : T().btnFull;
 };
 function closeModal(){
+  currentOpenId = '';
   document.getElementById('modalBg').classList.remove('open','has-fullscreen');
   document.getElementById('modalBox').classList.remove('fullscreen');
-  document.getElementById('cvFullBtn').textContent = '전체화면';
+  document.getElementById('cvFullBtn').textContent = T().btnFull;
   syncBodyScrollLock();
 }
 function closeNeedApp(){
@@ -1356,8 +1495,7 @@ function closeNeedApp(){
   syncBodyScrollLock();
 }
 function showNeedApp(name){
-  document.getElementById('needAppMsg').textContent =
-    `'${name||'이 루틴'}'을(를) 설치하려면 안드로이드 기기에 A11yMCP 앱이 설치되어 있어야 합니다.`;
+  document.getElementById('needAppMsg').textContent = T().needAppMsg(name);
   document.getElementById('needAppBg').classList.add('open');
   syncBodyScrollLock();
 }
@@ -1385,11 +1523,12 @@ function installInApp(id){
 document.getElementById('search').addEventListener('input', renderGrid);
 document.addEventListener('keydown', e=>{ if(e.key==='Escape'){ closeModal(); closeNeedApp(); } });
 (async()=>{
+  applyStaticI18n();
   try{
     const res = await fetch(`index.json?t=${Date.now()}`);
     const data = await res.json();
     allItems = data.routines||[];
-    document.getElementById('subtitle').textContent = `등록된 커뮤니티 루틴 ${allItems.length}개 · 구문 강조 코드 뷰어 확인 후 앱으로 바로 설치`;
+    document.getElementById('subtitle').textContent = T().subtitle(allItems.length);
     renderTabs();
     renderGrid();
     const targetRid = new URLSearchParams(location.search).get('r')
@@ -1398,7 +1537,7 @@ document.addEventListener('keydown', e=>{ if(e.key==='Escape'){ closeModal(); cl
       openDetail(targetRid);
     }
   }catch(e){
-    document.getElementById('grid').innerHTML = `<div class="empty">스토어 로드 실패: ${esc(e)}</div>`;
+    document.getElementById('grid').innerHTML = `<div class="empty">${esc(T().loadFail(e))}</div>`;
   }
 })();
 </script>
